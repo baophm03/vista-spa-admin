@@ -1,4 +1,4 @@
-import { Button, Dropdown, message, Modal } from 'antd'
+import { Button, Dropdown, Modal } from 'antd'
 import {
   CalendarOutlined,
   DollarOutlined,
@@ -9,11 +9,14 @@ import {
   StarOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
-import { openHtmlPrint, errorMessage, pickData } from '@/api/helpers'
+import { printHtml, pickData } from '@/api/helpers'
 import { useGetConfig } from '@/api/endpoints/config'
 import type { CustomerTreatment } from '@/api/models/customerTreatment'
+import type { Branch } from '@/api/models'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
-import { useBrandDateTime } from '@/themeRuntime'
+import { useBrandDateTime, useBrandRuntime } from '@/themeRuntime'
+import { objectKeySrc } from '@/hooks/useFileUrl'
+import { buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
 import CustomerAvatar from '@/pages/Customers/components/CustomerAvatar'
 import DetailModal, {
   DetailCard,
@@ -59,6 +62,7 @@ interface TreatmentDetailModalProps {
   onPay: (row: CustomerTreatment) => void
   payments: PaymentRow[]
   payLoading: boolean
+  branches: Branch[]
   paymentMethodLabels: Record<string, string>
   supplementalInfo: { key: string; label: string; value: string | undefined }[]
   focusSessionId: string | undefined
@@ -93,6 +97,7 @@ export default function TreatmentDetailModal({
   onPay,
   payments,
   payLoading,
+  branches,
   paymentMethodLabels,
   supplementalInfo,
   focusSessionId,
@@ -107,7 +112,8 @@ export default function TreatmentDetailModal({
   onClose,
 }: TreatmentDetailModalProps) {
   const { formatDateTime } = useBrandDateTime()
-  // Module hóa đơn tắt thì BE trả 404 "Module đang tắt" — ẩn nút In phiếu thay vì cho bấm lỗi
+  const brand = useBrandRuntime()
+  // Module hóa đơn tắt (config module.invoice) — ẩn nút In phiếu thay vì cho bấm lỗi
   const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
   const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
   if (!detail) return null
@@ -202,7 +208,16 @@ export default function TreatmentDetailModal({
   ]
   const onMore = (key: string) => {
     if (key === 'print') {
-      void openHtmlPrint(`/invoices/${detail.id}/print/admin`).catch((err) => message.error(errorMessage(err, 'Không mở được phiếu in. Vui lòng kiểm tra cấu hình hóa đơn.')))
+      // INV-01 — FE tự dựng phiếu từ data đã có (detail + payments + branches) rồi in bằng iframe ẩn
+      const branch = branches.find((b) => b.id === detail.branch_id)
+      printHtml(buildTreatmentInvoiceHtml({
+        treatment: detail,
+        payments,
+        branch,
+        brandName: brand.name,
+        logoUrl: objectKeySrc(brand.logoUrl),
+        methodLabels: { ...PAY_METHOD, ...paymentMethodLabels },
+      }))
     }
     if (key === 'cancel') {
       Modal.confirm({

@@ -1159,6 +1159,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         onPay={(row) => { void openPay(row.id) }}
         payments={payments}
         payLoading={payLoading}
+        branches={branches}
         paymentMethodLabels={paymentMethodLabels}
         supplementalInfo={detailSupplementalInfo}
         focusSessionId={sessionToEdit?.treatmentId === detail?.id ? sessionToEdit?.sessionId : undefined}

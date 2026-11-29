@@ -1,12 +1,15 @@
-import { Button, message, Popconfirm, Table } from 'antd'
+import { Button, Popconfirm, Table } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { EnvironmentOutlined, PhoneOutlined, PrinterOutlined, ShoppingOutlined, UserOutlined } from '@ant-design/icons'
 import { useAbility } from '@casl/react'
 import DetailModal, { DetailCard, DetailChip, DetailEmpty, DetailField, DetailInfoRow, DetailNote, type ChipTone } from '@/components/base/DetailModal'
 import type { ProductOrderItem } from '@/api/models/productOrderItem'
+import type { Branch } from '@/api/models'
 import { useGetConfig } from '@/api/endpoints/config'
-import { errorMessage, openHtmlPrint, pickData } from '@/api/helpers'
-import { formatDateTime } from '@/themeRuntime'
+import { printHtml, pickData } from '@/api/helpers'
+import { formatDateTime, useBrandRuntime } from '@/themeRuntime'
+import { objectKeySrc } from '@/hooks/useFileUrl'
+import { buildOrderInvoiceHtml } from '@/utils/invoicePrint'
 import {
   NEXT_ACTIONS,
   STATUS_META,
@@ -18,6 +21,8 @@ interface OrderDetailModalProps {
   detail: ProductOrderRow | null
   onClose: () => void
   isAdmin: boolean
+  /** Thông tin cơ sở cho header phiếu in — thiếu quyền BRANCH:READ_ALL thì mảng rỗng, phiếu vẫn in */
+  branches: Branch[]
   onChangeStatus: (row: ProductOrderRow, status: ProductOrderStatus) => void
   formatMoney: (value?: number | string | null) => string
 }
@@ -33,13 +38,15 @@ export default function OrderDetailModal({
   detail,
   onClose,
   isAdmin,
+  branches,
   onChangeStatus,
   formatMoney,
 }: OrderDetailModalProps) {
-  // Module hóa đơn tắt thì BE trả 404 "Module đang tắt" — ẩn nút In phiếu thay vì cho bấm lỗi
+  // Module hóa đơn tắt (config module.invoice) — ẩn nút In phiếu thay vì cho bấm lỗi
   const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
   const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
   const canPrint = useAbility().can('READ', 'INVOICE') && invoiceEnabled
+  const brand = useBrandRuntime()
   if (!detail) return null
 
   const status = (detail.status as ProductOrderStatus) ?? 'PENDING'
@@ -56,8 +63,13 @@ export default function OrderDetailModal({
   ]
 
   const print = () => {
-    void openHtmlPrint(`/product-orders/${detail.id}/print/admin`)
-      .catch((err) => message.error(errorMessage(err, 'Không mở được phiếu in. Vui lòng kiểm tra cấu hình hóa đơn.')))
+    // INV-01 — FE tự dựng phiếu từ data đã có (detail kèm items + branches) rồi in bằng iframe ẩn
+    printHtml(buildOrderInvoiceHtml({
+      order: detail,
+      branch: branches.find((b) => b.id === detail.branch_id),
+      brandName: brand.name,
+      logoUrl: objectKeySrc(brand.logoUrl),
+    }))
   }
 
   return (
