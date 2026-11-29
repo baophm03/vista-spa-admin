@@ -470,8 +470,6 @@ export * from './getHealthRecordsApp200';
 export * from './getHealthRecordsApp200AllOf';
 export * from './getIntegrationsAdmin200';
 export * from './getIntegrationsAdmin200AllOf';
-export * from './getInvoicesCustomerTreatmentIdPrintAdminPaper';
-export * from './getInvoicesCustomerTreatmentIdPrintAdminParams';
 export * from './getLogsAdmin200';
 export * from './getLogsAdmin200AllOf';
 export * from './getLogsAdminParams';

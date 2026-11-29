@@ -34,6 +34,8 @@ export interface PaymentRow {
   note?: string
   paid_at?: string
   created_at?: string
+  /** Payment đã bị hủy — ẩn khỏi phiếu in (BE trả field này, FE chưa dùng tới trước đây) */
+  voided_at?: string
 }
 
 export interface SessionRow {
