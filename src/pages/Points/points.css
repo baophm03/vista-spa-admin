@@ -125,22 +125,90 @@
   }
 }
 
-@media (width < 1024px) {
-  .points-rank-form > .ant-space {
-    display: grid !important;
+.points-rank-form {
+  display: grid;
+  gap: 14px;
+  padding-block: 8px 2px;
+}
+
+.points-rank-form > fieldset {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.points-rank-form legend {
+  margin-bottom: 10px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--brand-border-soft);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.points-rank-grid {
+  display: grid;
+  gap: 12px 16px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.points-rank-form .ant-form-item {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.points-rank-form .ant-input-number {
+  width: 100%;
+}
+
+.points-rank-form .ant-form-item-extra {
+  min-height: 0;
+}
+
+.points-rank-color {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.points-rank-hint {
+  padding: 6px 10px;
+}
+
+@media (min-width: 640px) {
+  .points-rank-identity {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .points-rank-design {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .points-rank-form > .points-rank-pricing {
+  .points-rank-pricing {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .points-rank-validity {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (min-width: 768px) {
+  .points-rank-design {
+    grid-template-columns: repeat(2, minmax(0, 2fr)) minmax(0, 1.15fr);
+  }
+
+  .points-rank-color {
+    grid-column: auto;
   }
 }
 
 @media (max-width: 767px) {
-  .points-rank-form > .ant-space {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .ant-modal .points-form .ant-form-item-row {
     margin-inline: 0 !important;
   }

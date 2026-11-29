@@ -11,6 +11,9 @@ import type { CardRankBenefits } from './cardRankBenefits';
 import type { CardRankDiscountPercent } from './cardRankDiscountPercent';
 import type { CardRankColor } from './cardRankColor';
 import type { CardRankImageFileId } from './cardRankImageFileId';
+import type { CardRankBackImageFileId } from './cardRankBackImageFileId';
+import type { CardRankImageFile } from './cardRankImageFile';
+import type { CardRankBackImageFile } from './cardRankBackImageFile';
 
 /**
  * Membership card rank
@@ -36,6 +39,9 @@ export interface CardRank {
   /** @pattern ^#[0-9A-Fa-f]{6}$ */
   color?: CardRankColor;
   image_file_id?: CardRankImageFileId;
+  back_image_file_id?: CardRankBackImageFileId;
+  image_file?: CardRankImageFile;
+  back_image_file?: CardRankBackImageFile;
   /** @minimum 0 */
   customer_count?: number;
   created_at?: string;

@@ -1,61 +1,103 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ExpandOutlined, MinusOutlined, PlusOutlined, ReloadOutlined, SwapOutlined } from '@ant-design/icons'
 import { Button, Modal } from 'antd'
 import dayjs from 'dayjs'
-import { getRankCardArt } from '@/utils/rankCardArt'
+import { getRankCardArt, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
 import { fileSrc } from '@/hooks/useFileUrl'
+import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
 
-const initialPose = { x: 0, y: 0 }
+const initialPose = { x: 0, y: 0, animate: false }
 
-export default function CustomerRankCard({ rankName, imageFile, achievedAt, expiresAt }: {
+export default function CustomerRankCard({ rankName, customerCode, imageFile, backImageFile, achievedAt, expiresAt }: {
   rankName?: string
+  customerCode?: string | null
   /** Ảnh thẻ admin upload (card_rank.image_file) — ưu tiên hiển thị trước art hardcode. */
-  imageFile?: { path?: string | null } | null
+  imageFile?: { path?: string | null; file_name?: string | null } | null
+  backImageFile?: { path?: string | null } | null
   achievedAt?: string | null
   expiresAt?: string | null
 }) {
   const [open, setOpen] = useState(false)
-  const [pose, setPose] = useState(initialPose)
   const [zoom, setZoom] = useState(100)
-  const [dragging, setDragging] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const pose = useRef(initialPose)
+  const frame = useRef<number | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
-  const uploadedSrc = fileSrc(imageFile)
-  const art = getRankCardArt(rankName)
-  if (!uploadedSrc && !art) return null
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current)
+  }, [])
 
-  const hasBack = !!art
+  const rotateTo = (x: number, y: number, animate = false) => {
+    pose.current = { x, y, animate }
+    if (frame.current !== null) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null
+      if (card.current) {
+        const { x, y, animate } = pose.current
+        card.current.toggleAttribute('data-flipping', animate)
+        card.current.style.transform = `perspective(1100px) rotateX(${x}deg) rotateY(${y}deg)`
+      }
+    })
+  }
+
+  const uploadedSrc = fileSrc(imageFile)
+  const uploadedBackSrc = fileSrc(backImageFile)
+  const art = getRankCardArt(rankName)
+  if (!uploadedSrc && !uploadedBackSrc && !art) return null
+
   const imageBase = import.meta.env.BASE_URL + 'rank-cards/' + art
   const faceWidth = (back: boolean) => (art === 'gold' || (art === 'diamond' && back)) ? '133.5%' : '124.6%'
-  const positions = art === 'gold' ? [44.1, 50.1, 63.4, 69.3] : [41, 46.5, 59, 64.3]
-  const dateParts = [achievedAt, expiresAt].flatMap((value) => {
+  const reset = () => { rotateTo(0, 0); setZoom(100) }
+
+  const frontSrc = uploadedSrc ?? (art ? imageBase + '.png' : uploadedBackSrc) ?? undefined
+  const backSrc = uploadedSrc || art ? uploadedBackSrc ?? (art ? imageBase + '-back.png' : undefined) : undefined
+  const uploadedFit = 'absolute inset-0 size-full object-contain'
+  const frontFit = uploadedSrc || !art ? uploadedFit : undefined
+  const bundledFit = 'absolute left-1/2 top-1/2 h-[127.5%] max-w-none -translate-x-1/2 -translate-y-1/2'
+  // Uploaded artwork can have its own layout. Only write over this rank's blank template.
+  const layout = art && (!uploadedSrc || imageFile?.file_name === art + '-front-template.png')
+    ? RANK_CARD_FRONT_LAYOUT[art] : undefined
+  const code = customerCode?.trim()
+  const dates = layout?.dateColumns.length ? [achievedAt, expiresAt].flatMap((value) => {
     const date = value ? dayjs(value) : null
     return date?.isValid() ? [date.format('MM'), date.format('YY')] : ['', '']
-  })
-  const dates = uploadedSrc ? null : (art === 'gold' || art === 'diamond') && dateParts.map((value, index) => value && (
-    <span key={index}
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-[2.65cqw] font-bold leading-none tabular-nums text-slate-950"
-      style={{ left: positions[index] + '%', top: '84.3%' }}
+  }) : []
+  const renderFront = (alt: string, preview = false) => art && layout && frontSrc ? (
+    <RankCardFrontArtwork
+      key={frontSrc}
+      src={frontSrc}
+      alt={alt}
+      art={art}
+      code={code}
+      className={uploadedSrc
+        ? 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 aspect-[3281/1875] ' + (preview ? 'w-[112%]' : 'w-full')
+        : bundledFit}
+      width={uploadedSrc ? undefined : faceWidth(false)}
     >
-      {value}
-    </span>
-  ))
-  const reset = () => { setPose(initialPose); setZoom(100) }
-
-  const frontSrc = uploadedSrc ?? imageBase + '.png'
-  const backSrc = art ? imageBase + '-back.png' : undefined
+      {dates.map((value, index) => value && (
+        <span key={index} className="customer-rank-card-date" style={{ left: layout.dateColumns[index] + '%' }}>
+          {value}
+        </span>
+      ))}
+    </RankCardFrontArtwork>
+  ) : (
+    <img src={frontSrc} alt={alt} draggable={false} className={frontFit ?? bundledFit}
+      style={frontFit ? undefined : { width: faceWidth(false) }} />
+  )
 
   return (
     <>
       <button
         type="button"
         aria-label={'Mở trình xem thẻ ' + rankName}
-        onClick={() => { reset(); setOpen(true) }}
-        className="group relative isolate block [container-type:inline-size] aspect-[5/3] w-full max-w-64 cursor-zoom-in overflow-hidden rounded-md border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+        onClick={() => {
+          pose.current = initialPose
+          setZoom(100)
+          setOpen(true)
+        }}
+        className="group relative isolate block [container-type:inline-size] aspect-[5/3] w-full max-w-72 cursor-zoom-in overflow-hidden rounded-md border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
-        <img src={frontSrc} alt={'Thẻ ' + rankName}
-          className="absolute left-1/2 top-1/2 h-[127.5%] max-w-none -translate-x-1/2 -translate-y-1/2"
-          style={{ width: uploadedSrc ? '100%' : faceWidth(false) }} />
-        {dates}
+        {renderFront('Thẻ ' + rankName, true)}
         <span aria-hidden className="absolute bottom-2 right-2 grid size-7 place-items-center rounded-full bg-black/55 text-xs text-white group-hover:bg-black/75">
           <ExpandOutlined />
         </span>
@@ -63,12 +105,22 @@ export default function CustomerRankCard({ rankName, imageFile, achievedAt, expi
       <Modal
         aria-label={'Thẻ ' + rankName}
         open={open}
-        onCancel={() => setOpen(false)}
+        onCancel={() => {
+          drag.current = null
+          if (frame.current !== null) {
+            cancelAnimationFrame(frame.current)
+            frame.current = null
+          }
+          setOpen(false)
+        }}
+        destroyOnHidden
+        transitionName=""
+        maskTransitionName=""
         footer={null}
         width="100%"
         className="top-0! m-0! h-full max-h-none! max-w-none! pb-0! [&_.ant-modal-close]:end-[max(1rem,env(safe-area-inset-right))]! [&_.ant-modal-close]:top-[max(1rem,env(safe-area-inset-top))]! [&_.ant-modal-close]:text-white! [&_.ant-modal-close]:hover:bg-white/15!"
         styles={{
-          mask: { background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(4px)' },
+          mask: { background: 'rgba(0, 0, 0, 0.75)' },
           wrapper: { overflow: 'hidden' },
           container: { height: '100%', maxHeight: 'none', background: 'transparent', borderRadius: 0, padding: 0, boxShadow: 'none' },
           body: { overflow: 'hidden' },
@@ -79,13 +131,12 @@ export default function CustomerRankCard({ rankName, imageFile, achievedAt, expi
             role="group"
             aria-label="Xoay thẻ bằng cách kéo hoặc dùng phím mũi tên"
             tabIndex={0}
-            className="relative grid h-full touch-none select-none place-items-center overflow-hidden [perspective:1100px]"
-            style={{ cursor: dragging ? 'grabbing' : 'grab' }}
+            className="relative grid h-full cursor-grab touch-none select-none place-items-center overflow-hidden active:cursor-grabbing"
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0) return
               event.currentTarget.setPointerCapture(event.pointerId)
               drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-              setDragging(true)
+              card.current?.removeAttribute('data-flipping')
             }}
             onPointerMove={(event) => {
               const start = drag.current
@@ -93,45 +144,43 @@ export default function CustomerRankCard({ rankName, imageFile, achievedAt, expi
               const dx = event.clientX - start.x
               const dy = event.clientY - start.y
               drag.current = { id: start.id, x: event.clientX, y: event.clientY }
-              setPose((value) => ({ x: value.x - dy * 0.6, y: value.y + dx * 0.6 }))
+              rotateTo(pose.current.x - dy * 0.6, pose.current.y + dx * 0.6)
             }}
-            onLostPointerCapture={() => { drag.current = null; setDragging(false) }}
+            onLostPointerCapture={() => { drag.current = null }}
             onKeyDown={(event) => {
               const offsets = { ArrowLeft: [0, -15], ArrowRight: [0, 15], ArrowUp: [15, 0], ArrowDown: [-15, 0] }
               const offset = offsets[event.key as keyof typeof offsets]
               if (!offset) return
               event.preventDefault()
-              setPose((value) => ({ x: value.x + offset[0], y: value.y + offset[1] }))
+              rotateTo(pose.current.x + offset[0], pose.current.y + offset[1])
             }}
           >
-            <div className="relative aspect-[5/3] transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none"
-              style={{
-                width: 'min(' + (74 * zoom / 100) + 'vw, ' + (78 * zoom / 100) + 'dvh, ' + (720 * zoom / 100) + 'px)',
-                transform: 'rotateX(' + pose.x + 'deg) rotateY(' + pose.y + 'deg)',
-                transition: dragging ? 'none' : undefined,
-              }}
+            <div ref={card}
+              className="relative aspect-[5/3] will-change-transform [transform:perspective(1100px)_rotateX(0deg)_rotateY(0deg)] [transform-style:preserve-3d] motion-safe:data-flipping:transition-[transform] motion-safe:data-flipping:duration-150"
+              style={{ width: `min(${77.7 * zoom / 100}vw, ${81.9 * zoom / 100}dvh, ${756 * zoom / 100}px)` }}
             >
-              {[false, true].map((back) => (
-                <div key={String(back)}
-                  className="absolute inset-0 overflow-hidden [container-type:inline-size] [clip-path:inset(0_round_clamp(5px,1vw,14px))] [backface-visibility:hidden]"
-                  style={{ transform: back ? 'rotateY(180deg)' : undefined }}
-                >
-                  <img draggable={false} src={back ? backSrc : frontSrc}
-                    alt={back ? 'Mặt sau' : 'Mặt trước'}
-                    className="absolute left-1/2 top-1/2 h-[127.5%] max-w-none -translate-x-1/2 -translate-y-1/2"
-                    style={{ width: uploadedSrc ? '100%' : faceWidth(back) }}
-                  />
-                  {!back && dates}
-                </div>
-              ))}
+              {(backSrc ? [false, true] : [false]).map((back) => {
+                return (
+                  <div key={String(back)}
+                    className="absolute inset-0 overflow-hidden rounded-[clamp(5px,1vw,14px)] [container-type:inline-size] [backface-visibility:hidden]"
+                    style={{ transform: back ? 'rotateY(180deg)' : undefined }}
+                  >
+                    {back ? (
+                      <img draggable={false} src={backSrc} decoding="async" fetchPriority="low" alt="Mặt sau"
+                        className={uploadedBackSrc ? uploadedFit : bundledFit}
+                        style={uploadedBackSrc ? undefined : { width: faceWidth(true) }} />
+                    ) : renderFront('Mặt trước')}
+                  </div>
+                )
+              })}
             </div>
           </div>
           <div role="group" aria-label="Điều khiển thẻ"
-            className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] left-1/2 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-[24px] border border-white/15 bg-[#19191d]/95 p-[5px] text-white shadow-xl backdrop-blur-md"
+            className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] left-1/2 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-[24px] border border-white/15 bg-[#19191d] p-[5px] text-white shadow-xl"
           >
-            <Button type="text" title="Lật thẻ" aria-label="Lật thẻ" disabled={!hasBack}
+            <Button type="text" title="Lật thẻ" aria-label="Lật thẻ" disabled={!backSrc}
               className="size-9! shrink-0 rounded-[18px]! text-white! hover:bg-white/10!"
-              icon={<SwapOutlined />} onClick={() => setPose((value) => ({ x: 0, y: (Math.round(value.y / 180) + 1) * 180 }))} />
+              icon={<SwapOutlined />} onClick={() => rotateTo(0, (Math.round(pose.current.y / 180) + 1) * 180, true)} />
             <span aria-hidden className="mx-0.5 h-4 border-l border-white/15" />
             <Button type="text" title="Thu nhỏ" aria-label="Thu nhỏ" disabled={zoom <= 60}
               className="size-9! shrink-0 rounded-[18px]! text-white! hover:bg-white/10! disabled:opacity-35" icon={<MinusOutlined />}

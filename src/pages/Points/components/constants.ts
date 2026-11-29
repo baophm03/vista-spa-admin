@@ -19,6 +19,9 @@ export interface RankRow {
   benefits?: string
   color?: string | null
   image_file_id?: string | null
+  back_image_file_id?: string | null
+  image_file?: { id: string; path?: string | null; file_name?: string | null } | null
+  back_image_file?: { id: string; path?: string | null } | null
   is_active?: boolean
 }
 

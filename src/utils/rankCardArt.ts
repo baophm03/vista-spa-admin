@@ -1,4 +1,12 @@
-const RANK_CARD_ART: Record<string, string> = {
+export const RANK_CARD_FRONT_LAYOUT = {
+  diamond: { codeLeft: 13.1, dateColumns: [42.74, 47.2, 57.15, 61.55], previewCode: '666 888 111' },
+  gold: { codeLeft: 17.48, dateColumns: [45.61, 50.09, 60.04, 64.51], previewCode: '999 888 444' },
+  'ruby-vista': { codeLeft: 14.35, dateColumns: [], previewCode: '666 888 999' },
+}
+
+export type RankCardArt = keyof typeof RANK_CARD_FRONT_LAYOUT
+
+const RANK_CARD_ART: Record<string, RankCardArt> = {
   vip: 'gold',
   gold: 'gold',
   'kim cuong': 'diamond',

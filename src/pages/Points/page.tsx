@@ -1,5 +1,7 @@
 import { fileSrc } from '@/hooks/useFileUrl'
 import { displayName } from '@/utils/displayName'
+import { getRankCardArt, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
+import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
 import { useRef, useState } from 'react'
 import { Alert, Button, Col, Form, Input, Modal, Row, Select, Skeleton, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, CrownOutlined, DeleteOutlined, DownOutlined, EditOutlined, PlusOutlined, SyncOutlined } from '@ant-design/icons'
@@ -128,7 +130,8 @@ export default function Points() {
           code: row.code,
           name: row.name,
           color: row.color ?? undefined,
-          image_file_id: row.image_file_id ?? undefined,
+          image_file_id: row.image_file?.id ?? row.image_file_id ?? undefined,
+          back_image_file_id: row.back_image_file?.id ?? row.back_image_file_id ?? undefined,
           sort_order: row.sort_order ?? 0,
           min_spent: row.min_spent ?? 0,
           max_spent: row.max_spent ?? undefined,
@@ -137,7 +140,7 @@ export default function Points() {
           auto_assign: row.auto_assign ?? false,
           benefits: row.benefits ?? '',
         }
-        : { code: '', name: '', color: undefined, image_file_id: undefined, sort_order: (ranks.length ? Math.max(...ranks.map((r) => r.sort_order ?? 0)) : 0) + 1, min_spent: 0, max_spent: undefined, discount_percent: undefined, validity: 'PERMANENT', auto_assign: false, benefits: '' },
+        : { code: '', name: '', color: undefined, image_file_id: undefined, back_image_file_id: undefined, sort_order: (ranks.length ? Math.max(...ranks.map((r) => r.sort_order ?? 0)) : 0) + 1, min_spent: 0, max_spent: undefined, discount_percent: undefined, validity: 'PERMANENT', auto_assign: false, benefits: '' },
     )
     setRankModalOpen(true)
   }
@@ -149,6 +152,7 @@ export default function Points() {
         name: values.name,
         color: values.color || null,
         image_file_id: values.image_file_id || null,
+        back_image_file_id: values.back_image_file_id || null,
         sort_order: values.sort_order ?? 0,
         min_spent: values.min_spent ?? 0,
         max_spent: values.max_spent ?? undefined,
@@ -370,7 +374,9 @@ export default function Points() {
           ))}
           {ranks.map((r, index) => {
             // Ảnh thẻ admin upload (card_rank.image_file); không có ảnh → card màu theo theme
-            const front = fileSrc((r as any).image_file)
+            const front = fileSrc(r.image_file)
+            const art = getRankCardArt(r.name)
+            const templateArt = art && r.image_file?.file_name === art + '-front-template.png' ? art : undefined
             const fallback = RANK_THEMES[index % RANK_THEMES.length]
             const theme = r.color ? rankThemeFromColor(r.color, fallback) : fallback
             const RankIcon = theme.icon
@@ -422,12 +428,19 @@ export default function Points() {
                     )}
                   </div>
                   {front && (
-                    <img
-                      src={front}
-                      alt={'Ảnh thẻ ' + r.name}
-                      loading="lazy"
-                      className="mb-2 block h-auto w-full object-contain"
-                    />
+                    templateArt ? (
+                      <RankCardFrontArtwork
+                        key={front}
+                        src={front}
+                        alt={'Ảnh thẻ ' + r.name}
+                        art={templateArt}
+                        code={RANK_CARD_FRONT_LAYOUT[templateArt].previewCode}
+                        loading="lazy"
+                        className="relative mb-2 w-full aspect-[3281/1875]"
+                      />
+                    ) : (
+                      <img src={front} alt={'Ảnh thẻ ' + r.name} loading="lazy" className="mb-2 block h-auto w-full object-contain" />
+                    )
                   )}
                   {r.benefits && <p className="mobile-card-sub mt-0 mb-2 md:hidden">{r.benefits}</p>}
                   <div className="mobile-card-rows">
