@@ -645,22 +645,6 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
   const canReadDiscount = ability.can('READ', 'DISCOUNT')
   const canRedeemPoints = ability.can('POINTS_ADJUST', 'MEMBERSHIP')
 
-  /** Mở modal thanh toán cho 1 gói — fetch gói mới nhất làm ngữ cảnh ưu đãi. */
-  const openPay = async (rowId: string) => {
-    const fresh = pickData<CustomerTreatment>(await getTreatmentCustomersIdAdmin(rowId)) ?? rows.find((row) => row.id === rowId) ?? null
-    setPromoRow(fresh)
-    setPayTargetId(rowId)
-    setPayOpen(true)
-    setPromoTab('manual')
-    setSelectedVoucherId(null)
-    payForm.setFieldsValue({
-      amount: Number(fresh?.debt_amount ?? 0),
-      method: activePaymentMethods.find((item) => item.code === 'CASH')?.code ?? activePaymentMethods[0]?.code,
-    })
-    manualForm.resetFields()
-    redeemForm.resetFields()
-  }
-
   /** Chọn voucher của khách (tab Áp ưu đãi). */
   const pickCustomerVoucher = (voucherId: string | null) => {
     setSelectedVoucherId(voucherId)
@@ -1156,10 +1140,9 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         isAdmin={isAdmin}
         addingSessionId={addingSessionId}
         onAddSession={addSession}
-        onPay={(row) => { void openPay(row.id) }}
+        paymentMethods={activePaymentMethods}
         payments={payments}
         payLoading={payLoading}
-        branches={branches}
         paymentMethodLabels={paymentMethodLabels}
         supplementalInfo={detailSupplementalInfo}
         focusSessionId={sessionToEdit?.treatmentId === detail?.id ? sessionToEdit?.sessionId : undefined}

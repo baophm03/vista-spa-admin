@@ -11,8 +11,6 @@ import StatCards from '@/components/base/StatCards'
 import { errorMessage, pickData, pickMeta } from '@/api/helpers'
 import { formatCurrency, formatDateTime, useBrandCurrency } from '@/themeRuntime'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
-import { useGetBranchesAdmin } from '@/api/endpoints/branches'
-import type { Branch } from '@/api/models'
 import { getGetProductOrdersAdminQueryKey, useGetProductOrdersAdmin, putProductOrdersIdAdmin } from '@/api/endpoints/product-orders'
 import OrderDetailModal from './components/OrderDetailModal'
 import {
@@ -41,9 +39,6 @@ export default function Orders() {
     ...(search.trim() ? { q: search.trim() } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
   })
-  // Phục vụ header cơ sở trên phiếu in — thiếu quyền BRANCH:READ_ALL thì phiếu vẫn in (header chỉ hiện brand name)
-  const branchesQuery = useGetBranchesAdmin()
-  const branches = (pickData<Branch[]>(branchesQuery.data) ?? []) as Branch[]
   const rows = (pickData<ProductOrderRow[]>(ordersQuery.data) ?? []) as ProductOrderRow[]
   const total = pickMeta(ordersQuery.data)?.total ?? rows.length
   const summaryQuery = useGetProductOrdersAdmin({ page: 1, limit: 1 })
@@ -261,7 +256,6 @@ export default function Orders() {
         detail={detail}
         onClose={() => setDetail(null)}
         isAdmin={isAdmin}
-        branches={branches}
         onChangeStatus={changeStatus}
         formatMoney={formatMoney}
       />

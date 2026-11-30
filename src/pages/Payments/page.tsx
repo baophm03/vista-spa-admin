@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, DatePicker, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd'
-import { StopOutlined } from '@ant-design/icons'
+import { PrinterOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import PageTitle from '@/components/base/PageTitle'
 import RowActionsMenu from '@/components/base/RowActionsMenu'
@@ -8,14 +8,18 @@ import ListPagination from '@/components/base/ListPagination'
 import ListFilterPopover from '@/components/base/ListFilterPopover'
 import MobileCards, { MobileCardRow } from '@/components/base/MobileCards'
 import TableEmpty from '@/components/base/TableEmpty'
-import { errorMessage, pickData } from '@/api/helpers'
+import { errorMessage, pickData, printHtml } from '@/api/helpers'
 import { displayName } from '@/utils/displayName'
 import type { Branch } from '@/api/models/branch'
-import { getGetPaymentsAdminQueryKey, useGetPaymentsAdmin, usePostPaymentsIdVoidAdmin } from '@/api/endpoints/treatment-customers'
-import { useGetBranchesAdmin } from '@/api/endpoints/branches'
+import { getGetPaymentsAdminQueryKey, getTreatmentCustomersIdAdmin, useGetPaymentsAdmin, usePostPaymentsIdVoidAdmin } from '@/api/endpoints/treatment-customers'
+import { getBranches, useGetBranchesAdmin } from '@/api/endpoints/branches'
+import { useGetConfig } from '@/api/endpoints/config'
 import { useGetUsersAdmin } from '@/api/endpoints/users'
+import { objectKeySrc } from '@/hooks/useFileUrl'
+import { useBrandRuntime } from '@/themeRuntime'
+import { buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
 import { useAbility } from '@casl/react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import PaymentVoidModal from './components/PaymentVoidModal'
 import {
   PAY_METHOD,
@@ -59,7 +63,13 @@ export default function Payments() {
     setPage(1)
   }
   const queryClient = useQueryClient()
-  const canVoid = useAbility().can('DELETE', 'CUSTOMER')
+  const ability = useAbility()
+  const canVoid = ability.can('DELETE', 'CUSTOMER')
+  const brand = useBrandRuntime()
+  const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
+  const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
+  const canPrint = invoiceEnabled && ability.can('READ', 'PAYMENT') && ability.can('READ', 'TREATMENT')
+  const canPrintRow = (row: LedgerRow) => canPrint && !!row.customer_treatment_id && !row.voided_at
 
   const params = {
     page,
@@ -75,6 +85,26 @@ export default function Payments() {
   const branchesQuery = useGetBranchesAdmin()
   const staffQuery = useGetUsersAdmin({ currentPage: 1, pageSize: 100, has_role: true } as never)
   const voidMutation = usePostPaymentsIdVoidAdmin()
+  const printMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const [detail, invoiceBranches] = await Promise.all([getTreatmentCustomersIdAdmin(id), getBranches()])
+      if (!detail.responseData) throw new Error('Không tìm thấy liệu trình để in phiếu')
+      if (!invoiceBranches.responseData) throw new Error('Không tải được danh sách cơ sở để in phiếu')
+      return buildTreatmentInvoiceHtml({
+        treatment: detail.responseData,
+        branches: invoiceBranches.responseData,
+        brandName: brand.name,
+        logoUrl: objectKeySrc(brand.logoUrl),
+      })
+    },
+    onSuccess: (html) => printHtml(html),
+    onError: (err) => message.error(errorMessage(err, 'Không in được phiếu')),
+  })
+  const printInvoice = (row: LedgerRow) => {
+    if (canPrintRow(row) && row.customer_treatment_id && !printMutation.isPending) {
+      printMutation.mutate(row.customer_treatment_id)
+    }
+  }
 
   const raw = pickData<LedgerRow[] | { rows?: LedgerRow[] }>(paymentsQuery.data)
   const rows = (Array.isArray(raw) ? raw : raw?.rows ?? []) as LedgerRow[]
@@ -201,8 +231,14 @@ export default function Payments() {
       fixed: 'right' as const,
       render: (_: unknown, row: LedgerRow) => (
         <RowActionsMenu
-          items={[{ key: 'void', icon: <StopOutlined />, label: 'Hủy giao dịch', danger: true }]}
-          onSelect={() => openVoidDialog(row)}
+          items={[
+            ...(canPrintRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printMutation.isPending }] : []),
+            ...(canVoid && !row.voided_at ? [{ key: 'void', icon: <StopOutlined />, label: 'Hủy giao dịch', danger: true }] : []),
+          ]}
+          onSelect={(key) => {
+            if (key === 'print') printInvoice(row)
+            if (key === 'void') openVoidDialog(row)
+          }}
         />
       ),
     },
@@ -268,7 +304,7 @@ export default function Payments() {
             rowKey="id"
             loading={paymentsQuery.isLoading}
             dataSource={rows}
-            columns={columns.filter((column) => column.key !== 'actions' || canVoid)}
+            columns={columns.filter((column) => column.key !== 'actions' || canVoid || canPrint)}
             scroll={{ x: 1100 }}
             pagination={false}
             locale={{ emptyText: <TableEmpty description="Chưa có giao dịch thanh toán nào khớp điều kiện" /> }}
@@ -303,9 +339,14 @@ export default function Payments() {
                     {row.note && <MobileCardRow label="Ghi chú" value={row.note} />}
                     {row.voided_at && <MobileCardRow label="Trạng thái" value={<Tag color="red">Đã hủy</Tag>} />}
                   </div>
-                  {canVoid && !row.voided_at && (
+                  {(canPrintRow(row) || (canVoid && !row.voided_at)) && (
                     <div className="mobile-card-actions">
-                      {renderVoidButton(row, true)}
+                      {canPrintRow(row) && (
+                        <Button type="text" icon={<PrinterOutlined />} disabled={printMutation.isPending} onClick={() => printInvoice(row)}>
+                          In phiếu
+                        </Button>
+                      )}
+                      {canVoid && renderVoidButton(row, true)}
                     </div>
                   )}
                 </>

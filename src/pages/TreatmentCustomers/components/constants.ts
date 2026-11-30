@@ -57,6 +57,8 @@ export interface SessionRow {
   result?: string
   session_value?: number
   product_amount?: number
+  payment_status?: string
+  paid_at?: string
   is_warranty?: boolean
   custom_fields?: Record<string, unknown>
 }

@@ -1,10 +1,10 @@
-import { Button, Popconfirm, Table } from 'antd'
+import { Button, Popconfirm, Table, message } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { EnvironmentOutlined, PhoneOutlined, PrinterOutlined, ShoppingOutlined, UserOutlined } from '@ant-design/icons'
 import { useAbility } from '@casl/react'
 import DetailModal, { DetailCard, DetailChip, DetailEmpty, DetailField, DetailInfoRow, DetailNote, type ChipTone } from '@/components/base/DetailModal'
 import type { ProductOrderItem } from '@/api/models/productOrderItem'
-import type { Branch } from '@/api/models'
+import { useGetBranches } from '@/api/endpoints/branches'
 import { useGetConfig } from '@/api/endpoints/config'
 import { printHtml, pickData } from '@/api/helpers'
 import { formatDateTime, useBrandRuntime } from '@/themeRuntime'
@@ -21,8 +21,6 @@ interface OrderDetailModalProps {
   detail: ProductOrderRow | null
   onClose: () => void
   isAdmin: boolean
-  /** Thông tin cơ sở cho header phiếu in — thiếu quyền BRANCH:READ_ALL thì mảng rỗng, phiếu vẫn in */
-  branches: Branch[]
   onChangeStatus: (row: ProductOrderRow, status: ProductOrderStatus) => void
   formatMoney: (value?: number | string | null) => string
 }
@@ -38,7 +36,6 @@ export default function OrderDetailModal({
   detail,
   onClose,
   isAdmin,
-  branches,
   onChangeStatus,
   formatMoney,
 }: OrderDetailModalProps) {
@@ -46,6 +43,7 @@ export default function OrderDetailModal({
   const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
   const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
   const canPrint = useAbility().can('READ', 'INVOICE') && invoiceEnabled
+  const invoiceBranches = useGetBranches({ query: { enabled: canPrint && !!detail } })
   const brand = useBrandRuntime()
   if (!detail) return null
 
@@ -62,11 +60,15 @@ export default function OrderDetailModal({
     { title: 'Thành tiền', dataIndex: 'subtotal', width: 130, align: 'right', render: (v?: number | null) => <b>{formatMoney(v)}</b> },
   ]
 
-  const print = () => {
-    // INV-01 — FE tự dựng phiếu từ data đã có (detail kèm items + branches) rồi in bằng iframe ẩn
+  const print = async () => {
+    const response = invoiceBranches.data ?? (await invoiceBranches.refetch()).data
+    if (!response) {
+      message.error('Không tải được danh sách cơ sở để in phiếu')
+      return
+    }
     printHtml(buildOrderInvoiceHtml({
-      order: detail,
-      branch: branches.find((b) => b.id === detail.branch_id),
+      order: { ...detail, status },
+      branches: response.responseData ?? [],
       brandName: brand.name,
       logoUrl: objectKeySrc(brand.logoUrl),
     }))
@@ -86,7 +88,7 @@ export default function OrderDetailModal({
       )}
       footer={(canPrint || actions.length > 0) && (
         <>
-          {canPrint && <Button className="dm-footer-start" icon={<PrinterOutlined />} onClick={print}>In phiếu</Button>}
+          {canPrint && <Button className="dm-footer-start" icon={<PrinterOutlined />} loading={invoiceBranches.isLoading} onClick={print}>In phiếu</Button>}
           {actions.map((action) => (
             <Popconfirm
               key={action.status}

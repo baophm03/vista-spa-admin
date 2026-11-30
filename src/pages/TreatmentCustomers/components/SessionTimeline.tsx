@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Col, DatePicker, Divider, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Tooltip, Typography, message } from 'antd'
-import { CalendarOutlined, DeleteOutlined, EditOutlined, RollbackOutlined } from '@ant-design/icons'
+import { CalendarOutlined, DeleteOutlined, DollarOutlined, EditOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { errorMessage, pickData } from '@/api/helpers'
 import { customInstance } from '@/api/mutator/custom-instance'
@@ -31,7 +31,13 @@ export default function SessionTimeline({
   refreshKey,
   focusSessionId,
   onFocusSessionHandled,
+  paymentMethods = [],
+  canCollectSession = false,
+  onPrintSession,
 }: {
+  canCollectSession?: boolean
+  paymentMethods?: { code: string; label: string }[]
+  onPrintSession?: (session: SessionRow) => void
   ctId: string
   ctStatus?: string
   treatmentTotalAmount?: number
@@ -65,6 +71,9 @@ export default function SessionTimeline({
   const [editOpen, setEditOpen] = useState<SessionRow | null>(null)
   const scheduleEditTouchedRef = useRef(false)
   const [editForm] = Form.useForm()
+  const [payForm] = Form.useForm()
+  const [payOpen, setPayOpen] = useState<SessionRow | null>(null)
+  const [paying, setPaying] = useState(false)
   const focusSessionIdRef = useRef(focusSessionId)
   const onFocusSessionHandledRef = useRef(onFocusSessionHandled)
   const maxSessionValue = Math.max(0, Number(treatmentTotalAmount) || 0)
@@ -198,15 +207,28 @@ export default function SessionTimeline({
     }
   }
 
-  // CT-05b — mở lại buổi đã hoàn tất (chỉ admin): completed → done để bổ sung nội dung/ảnh
-  const reopenSession = async (s: SessionRow) => {
+  const openPaySession = (s: SessionRow) => {
+    payForm.setFieldsValue({
+      method: paymentMethods.find((m) => m.code === 'CASH')?.code ?? paymentMethods[0]?.code,
+      note: undefined,
+    })
+    setPayOpen(s)
+  }
+
+  const submitPaySession = async () => {
+    if (!payOpen) return
+    const values = await payForm.validateFields()
+    setPaying(true)
     try {
-      await customInstance({ url: `/sessions/${s.id}/reopen`, method: 'PUT' })
-      message.success('Đã mở lại buổi — bổ sung xong hãy bấm Hoàn tất lại')
+      await customInstance({ url: `/sessions/${payOpen.id}/pay/admin`, method: 'PUT', data: values })
+      message.success(`Đã thanh toán buổi #${payOpen.session_no}`)
+      setPayOpen(null)
       await load()
       onChanged?.()
     } catch (err) {
       message.error(errorMessage(err))
+    } finally {
+      setPaying(false)
     }
   }
 
@@ -342,6 +364,11 @@ export default function SessionTimeline({
                   <span className="dm-chip" style={{ background: `${st.color}1A`, color: st.color }}>
                     {st.label}
                   </span>
+                  {s.status === 'completed' && Number(s.session_value || 0) > 0 && !s.is_warranty && (
+                    <DetailChip tone={s.payment_status === 'PAID' ? 'success' : 'pending'}>
+                      {s.payment_status === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                    </DetailChip>
+                  )}
                   {!!s.is_warranty && <DetailChip tone="pending">Bảo hành</DetailChip>}
                   {!!s.service?.title && <DetailChip>{s.service.title}</DetailChip>}
                 </Space>
@@ -378,27 +405,26 @@ export default function SessionTimeline({
                           Sửa
                         </Button>
                       )}
-                      {isAdmin && s.status === 'completed' && (
-                        <Tooltip title="Mở lại buổi để bổ sung nội dung/ảnh, sau đó hoàn tất lại">
-                          <Button icon={<RollbackOutlined />} onClick={() => {
-                            Modal.confirm({
-                              title: `Mở lại buổi #${s.session_no}?`,
-                              content: 'Buổi sẽ quay về trạng thái Đã làm để bổ sung nội dung/ảnh; quota của buổi được tạm hoàn lại và hoa hồng liên quan bị thu hồi (sẽ tạo lại khi hoàn tất lần sau). Hành động được ghi vào nhật ký truy cập.',
-                              okText: 'Mở lại buổi',
-                              cancelText: 'Hủy',
-                              onOk: () => void reopenSession(s),
-                            })
-                          }}>
-                            Mở lại
-                          </Button>
-                        </Tooltip>
-                      )}
                       {canDeleteSession && s.status === 'scheduled' && (
                         <Popconfirm title="Xóa buổi này?" okText="Xóa" cancelText="Hủy" onConfirm={() => act(() => deleteSessionsIdAdmin(s.id), 'Đã xóa buổi')}>
                           <Button danger icon={<DeleteOutlined />} />
                         </Popconfirm>
                       )}
                     </Space>
+                )}
+                {s.status === 'completed' && Number(s.session_value || 0) > 0 && !s.is_warranty && (
+                  <Space size={6} wrap className={ctStatus === 'ACTIVE' ? undefined : 'ml-auto'}>
+                    {s.payment_status !== 'PAID' && canCollectSession && (
+                      <Button type="primary" icon={<DollarOutlined />} onClick={() => openPaySession(s)}>
+                        Thanh toán
+                      </Button>
+                    )}
+                    {onPrintSession && (
+                      <Button icon={<PrinterOutlined />} onClick={() => onPrintSession(s)}>
+                        In phiếu
+                      </Button>
+                    )}
+                  </Space>
                 )}
               </div>
 
@@ -476,6 +502,30 @@ export default function SessionTimeline({
           )
         })}
       </div>
+
+      <Modal
+        className="treatment-form-modal"
+        title={`Thanh toán buổi #${payOpen?.session_no}`}
+        open={!!payOpen}
+        onCancel={() => setPayOpen(null)}
+        onOk={submitPaySession}
+        okText="Xác nhận thanh toán"
+        cancelText="Hủy"
+        confirmLoading={paying}
+        width={420}
+      >
+        <Form form={payForm} layout="vertical" className="mt-3">
+          <Form.Item label="Số tiền">
+            <strong>{formatMoney(payOpen?.session_value ?? 0)}</strong>
+          </Form.Item>
+          <Form.Item name="method" label="Phương thức" rules={[{ required: true, message: 'Chọn phương thức thanh toán' }]}>
+            <Select options={paymentMethods.map((m) => ({ value: m.code, label: m.label }))} />
+          </Form.Item>
+          <Form.Item name="note" label="Ghi chú">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Modal
         className="treatment-form-modal"
