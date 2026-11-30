@@ -218,7 +218,14 @@ ${hasWarranty && warrantyText ? `<div class="title">Cam kết bảo hành</div><
 
 interface SessionInvoiceInput {
   treatment: TreatmentInvoiceInput['treatment']
-  session: { session_no: number; session_value?: number | null; payment_status?: string | null; paid_at?: string | null; completed_at?: string | null }
+  session: {
+    session_no: number
+    session_value?: number | null
+    payment_status?: string | null
+    paid_at?: string | null
+    completed_at?: string | null
+    session_products?: { type?: string | null; quantity?: number | null; product?: { name?: string | null; sku?: string | null } | null }[] | null
+  }
   branches: InvoiceBranchInfo[]
   brandName: string
   logoUrl: string | null
@@ -235,6 +242,13 @@ export function buildSessionInvoiceHtml(input: SessionInvoiceInput): string {
   const itemName = `${packageName} — Buổi #${input.session.session_no}`
   const amount = Number(input.session.session_value) || 0
   const paid = input.session.payment_status === 'PAID'
+  const productRows = (input.session.session_products ?? [])
+    .map((item, index) => {
+      const name = item.product?.name?.trim() || '—'
+      const label = `${name}${item.product?.sku ? ` (${item.product.sku})` : ''} × ${Number(item.quantity) || 1}`
+      return `<tr><td>${index + 2}</td><td>${esc(label)}</td><td class="num">${item.type === 'SOLD' ? 'Bán kèm' : 'Tặng kèm'}</td></tr>`
+    })
+    .join('')
 
   const body = `<table class="kv">
 	<tr><td>Họ và tên:</td><td><b>${esc(customerName || 'Chưa có tên')}</b></td></tr>
@@ -243,7 +257,7 @@ export function buildSessionInvoiceHtml(input: SessionInvoiceInput): string {
 </table>
 <table class="items">
 	<thead><tr><th>STT</th><th>Sản phẩm / Dịch vụ</th><th class="num">Thành tiền</th></tr></thead>
-	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(amount)}</td></tr></tbody>
+	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(amount)}</td></tr>${productRows}</tbody>
 </table>
 <table class="summary">
 	<tr><td>Tổng thanh toán:</td><td class="num">${money(amount)}</td></tr>

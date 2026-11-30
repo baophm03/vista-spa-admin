@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Col, DatePicker, Divider, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Tooltip, Typography, message } from 'antd'
 import { CalendarOutlined, DeleteOutlined, DollarOutlined, DownOutlined, EditOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import { errorMessage, pickData } from '@/api/helpers'
 import { customInstance } from '@/api/mutator/custom-instance'
@@ -604,7 +605,7 @@ export default function SessionTimeline({
               <SubHead>Sản phẩm đi kèm</SubHead>
               {productCount ? s.session_products!.map((item) => (
                 <TRow key={item.id ?? `${item.product_id}:${item.type}`} label={SESSION_PRODUCT_TYPE_OPTIONS.find((option) => option.value === item.type)?.label ?? item.type}>
-                  <span className="font-medium">{productLabel(item.product)}</span>
+                  <Link className="font-medium" to={`/products?product=${item.product_id}`}>{productLabel(item.product)}</Link>
                   <span className="dm-value-sub"> × {item.quantity}</span>
                   {item.note && <div className="dm-value-sub whitespace-pre-line">{item.note}</div>}
                 </TRow>

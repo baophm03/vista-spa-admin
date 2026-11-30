@@ -1,9 +1,8 @@
-import { Button, Dropdown, Modal, message } from 'antd'
+import { Button, Modal, message } from 'antd'
 import {
   CalendarOutlined,
   EditOutlined,
   HomeOutlined,
-  MoreOutlined,
   PlusOutlined,
   StarOutlined,
   WalletOutlined,
@@ -15,7 +14,7 @@ import type { CustomerTreatment } from '@/api/models/customerTreatment'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
 import { useBrandDateTime, useBrandRuntime } from '@/themeRuntime'
 import { objectKeySrc } from '@/hooks/useFileUrl'
-import { buildSessionInvoiceHtml, buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
+import { buildSessionInvoiceHtml } from '@/utils/invoicePrint'
 import CustomerAvatar from '@/pages/Customers/components/CustomerAvatar'
 import DetailModal, {
   DetailCard,
@@ -198,33 +197,14 @@ export default function TreatmentDetailModal({
     )
   }
 
-  const moreItems = [
-    ...(canPrint ? [{ key: 'print', label: 'In phiếu', disabled: invoiceBranches.isLoading || detailLoading }] : []),
-    ...(canCancel ? [{ key: 'cancel', label: 'Hủy liệu trình', danger: true }] : []),
-  ]
-  const onMore = async (key: string) => {
-    if (key === 'print') {
-      const response = invoiceBranches.data ?? (await invoiceBranches.refetch()).data
-      if (!response) {
-        message.error('Không tải được danh sách cơ sở để in phiếu')
-        return
-      }
-      printHtml(buildTreatmentInvoiceHtml({
-        treatment: detail,
-        branches: response.responseData ?? [],
-        brandName: brand.name,
-        logoUrl: objectKeySrc(brand.logoUrl),
-      }))
-    }
-    if (key === 'cancel') {
-      Modal.confirm({
-        title: 'Hủy liệu trình này?',
-        okText: 'Hủy liệu trình',
-        okButtonProps: { danger: true },
-        cancelText: 'Không',
-        onOk: () => onCancelTreatment(detail),
-      })
-    }
+  const confirmCancel = () => {
+    Modal.confirm({
+      title: 'Hủy liệu trình này?',
+      okText: 'Hủy liệu trình',
+      okButtonProps: { danger: true },
+      cancelText: 'Không',
+      onOk: () => onCancelTreatment(detail),
+    })
   }
   const printSession = async (session: SessionRow) => {
     const response = invoiceBranches.data ?? (await invoiceBranches.refetch()).data
@@ -240,7 +220,7 @@ export default function TreatmentDetailModal({
       logoUrl: objectKeySrc(brand.logoUrl),
     }))
   }
-  const hasFooter = moreItems.length > 0 || canEdit || canAddSession
+  const hasFooter = canCancel || canEdit || canAddSession
 
   return (
     <DetailModal<TreatmentDetailTab>
@@ -266,11 +246,7 @@ export default function TreatmentDetailModal({
       onTabChange={onTabChange}
       footer={hasFooter && (
         <>
-          {moreItems.length > 0 && (
-            <Dropdown menu={{ items: moreItems, onClick: ({ key }) => onMore(key) }} trigger={['click']} placement="topLeft">
-              <Button className="dm-footer-start dm-more" icon={<MoreOutlined />} aria-label="Thao tác khác" />
-            </Dropdown>
-          )}
+          {canCancel && <Button danger className="dm-footer-start" onClick={confirmCancel}>Hủy liệu trình</Button>}
           {/* CT-04 — Sửa số tiền (chưa thu tiền) / hạn sử dụng / ghi chú / custom fields */}
           {canEdit && <Button icon={<EditOutlined />} onClick={() => onEdit(detail)}>Sửa</Button>}
           {canAddSession && (
