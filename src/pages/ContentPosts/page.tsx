@@ -23,6 +23,7 @@ import './content-posts.css'
 import PublishModal from './components/PublishModal'
 import { DISPLAY_TYPE_OPTIONS, makePostSlug } from './components/constants'
 import type { ContentPostRow, PostFormValues, CategoryFormValues } from './components/constants'
+import { useGetConfig } from '@/api/endpoints/config'
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
   DRAFT: { label: 'Nháp', color: 'default' },
@@ -47,6 +48,8 @@ export default function ContentPosts() {
   const [editingPost, setEditingPost] = useState<ContentPostRow | null>(null)
   const [publishTarget, setPublishTarget] = useState<ContentPostRow | null>(null)
   const [notify, setNotify] = useState(true)
+  const configQuery = useGetConfig(undefined, { query: { staleTime: 60_000 } })
+const notifyOnPublish = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['content.notify_on_publish'] !== false
   const [categoryModal, setCategoryModal] = useState(false)
   const [editingCategory, setEditingCategory] = useState<ContentCategory | null>(null)
   const [saving, setSaving] = useState(false)
@@ -188,7 +191,7 @@ export default function ContentPosts() {
   const doPublish = async () => {
     if (!publishTarget) return
     try {
-      await publishPost(publishTarget.id, notify)
+      await publishPost(publishTarget.id, notifyOnPublish && notify)
       message.success('Đã xuất bản')
       setPublishTarget(null)
       setNotify(true)
@@ -266,7 +269,7 @@ export default function ContentPosts() {
           ]}
           onSelect={(key) => {
             if (key === 'view') openRowDetail(row)
-            else if (key === 'publish') { setPublishTarget(row); setNotify(!row.notified_at) }
+            else if (key === 'publish') { setPublishTarget(row); setNotify(notifyOnPublish && !row.notified_at) }
             else if (key === 'unpublish') {
               Modal.confirm({
                 title: 'Gỡ bài xuất bản?',
@@ -458,6 +461,7 @@ export default function ContentPosts() {
       <PublishModal
         target={publishTarget}
         notify={notify}
+         notifyEnabled={notifyOnPublish} 
         onNotifyChange={setNotify}
         onOk={() => void doPublish()}
         onCancel={() => setPublishTarget(null)}
