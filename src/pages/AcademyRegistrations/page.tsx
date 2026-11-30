@@ -1,48 +1,63 @@
 import ResponsiveTable from '@/components/base/ResponsiveTable'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, Form, Input, Popover, Select, Space, Tag, Typography, message } from 'antd'
-import { CheckCircleOutlined, ClockCircleOutlined, FilterOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons'
-import dayjs from 'dayjs'
+import { CheckCircleOutlined, ClockCircleOutlined, EditOutlined, EyeOutlined, FilterOutlined, PlusOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons'
 import PageTitle from '@/components/base/PageTitle'
 import ListPagination from '@/components/base/ListPagination'
+import RowActionsMenu from '@/components/base/RowActionsMenu'
 import StatCards from '@/components/base/StatCards'
 import { errorMessage, pickData, pickMeta } from '@/api/helpers'
 import type { AcademyCourse } from '@/api/models/academyCourse'
 import { useGetAcademyCourseVouchersAdmin } from '@/api/endpoints/academy-course-vouchers'
+import { useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
 import type { VoucherCategoryRow } from '@/pages/Vouchers/components/constants'
 import { getGetAcademyRegistrationsAdminQueryKey, postAcademyRegistrationsAdmin, usePutAcademyRegistrationsIdStatusAdmin } from '@/api/endpoints/academy'
 import { useGetAcademyCoursesAdmin } from '@/api/endpoints/academy'
 import { useGetUsersAdmin } from '@/api/endpoints/users'
+import { postUsersCustomersAdmin, useGetUsersCustomersAdmin } from '@/api/endpoints/customers'
+import type { Customer } from '@/api/models/customer'
+import QuickCustomerModal from '@/pages/Appointments/components/QuickCustomerModal'
 import { apiClient } from '@/api/mutator/custom-instance'
 import { useBrandCurrency } from '@/themeRuntime'
 import { Can } from '@casl/react'
 import RegistrationCreateModal from './components/RegistrationCreateModal'
 import RegistrationUpdateModal from './components/RegistrationUpdateModal'
+import RegistrationPaymentModal from './components/RegistrationPaymentModal'
 import { NEXT_STATUS, PAYMENT_STATUS_META, STATUS_META } from './components/constants'
 import type { RegistrationRow } from './components/constants'
 import './academy-registrations.css'
 
 interface UpdateFormValues {
   status?: string
-  payment_status?: string
   assigned_to?: string | null
   note?: string
 }
 
 export default function AcademyRegistrations() {
   const queryClient = useQueryClient()
-  const { format: formatMoney } = useBrandCurrency()
+  const { format: formatMoney, symbol: currencySymbol } = useBrandCurrency()
   const [filter, setFilter] = useState<{ status?: string; course_id?: string; q?: string }>({})
   const [searchInput, setSearchInput] = useState('')
   const [page, setPage] = useState(1)
   const [limit] = useState(10)
   const [updateTarget, setUpdateTarget] = useState<RegistrationRow | null>(null)
+  const [viewOnly, setViewOnly] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm<UpdateFormValues>()
+  const [paymentTarget, setPaymentTarget] = useState<RegistrationRow | null>(null)
+  const [savingPayment, setSavingPayment] = useState(false)
+  const [paymentForm] = Form.useForm()
+  const [promoTab, setPromoTab] = useState<'manual' | 'discount'>('manual')
+  const [manualMode, setManualMode] = useState<'percent' | 'amount'>('percent')
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createForm] = Form.useForm()
+  const [customerSearchInput, setCustomerSearchInput] = useState('')
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
+  const [quickCustomerOpen, setQuickCustomerOpen] = useState(false)
+  const [quickCustomerForm] = Form.useForm()
 
   const applySearch = (value: string) => {
     setSearchInput(value)
@@ -57,6 +72,21 @@ export default function AcademyRegistrations() {
   const pendingQuery = useGetRegistrationsSafe({ status: 'PENDING' }, 1, 1)
   const attendedQuery = useGetRegistrationsSafe({ status: 'ATTENDED' }, 1, 1)
   const usersQuery = useGetUsersAdmin({ currentPage: 1, pageSize: 200, has_role: true })
+  const paymentMethodsQuery = useGetLookupListsAdmin({ key: 'payment.methods', items_is_active: 'true' })
+  const activePaymentMethods = ((pickData<Array<{ lookup_items?: Array<{ code: string; label: string; is_active?: boolean }> }>>(paymentMethodsQuery.data) ?? [])[0]?.lookup_items ?? [])
+    .filter((item) => item.is_active !== false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCustomerSearch(customerSearchInput.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [customerSearchInput])
+  const customersQuery = useGetUsersCustomersAdmin({ page: 1, limit: 50, q: customerSearch || undefined })
+  const customerOptions = useMemo(() => {
+    const options = [...(pickData<Customer[]>(customersQuery.data) ?? [])]
+    // Khách vừa tạo nhanh chưa nằm trong kết quả tìm kiếm → thêm vào đầu danh sách
+    if (selectedCustomer && !options.some((customer) => customer.id === selectedCustomer.id)) options.unshift(selectedCustomer)
+    return options
+  }, [customersQuery.data, selectedCustomer])
   const courses = (pickData<AcademyCourse[]>(coursesQuery.data) ?? []) as AcademyCourse[]
   const courseVouchersPayload = pickData<any>(courseVouchersQuery.data)
   const courseVouchers = (Array.isArray(courseVouchersPayload) ? courseVouchersPayload : courseVouchersPayload?.rows ?? []) as VoucherCategoryRow[]
@@ -73,8 +103,15 @@ export default function AcademyRegistrations() {
 
   const openUpdate = (row: RegistrationRow) => {
     setUpdateTarget(row)
+    setViewOnly(false)
     form.resetFields()
-    form.setFieldsValue({ status: NEXT_STATUS[row.status ?? 'PENDING']?.[0], payment_status: row.payment_status ?? 'UNPAID', assigned_to: row.assigned_to ?? null, note: row.note ?? undefined })
+    form.setFieldsValue({ status: NEXT_STATUS[row.status ?? 'PENDING']?.[0], assigned_to: row.assigned_to ?? null, note: row.note ?? undefined })
+  }
+
+  // Xem chi tiết — chỉ đọc, không hiện form cập nhật
+  const openView = (row: RegistrationRow) => {
+    setUpdateTarget(row)
+    setViewOnly(true)
   }
 
   const submitUpdate = async () => {
@@ -84,7 +121,7 @@ export default function AcademyRegistrations() {
       setSaving(true)
       await statusMutation.mutateAsync({
         id: updateTarget.id,
-        data: { status: values.status!, payment_status: values.payment_status, assigned_to: values.assigned_to ?? null, note: values.note ?? null } as never,
+        data: { status: values.status!, assigned_to: values.assigned_to ?? null, note: values.note ?? null } as never,
       })
       message.success('Đã cập nhật tiến độ tư vấn')
       setUpdateTarget(null)
@@ -97,22 +134,103 @@ export default function AcademyRegistrations() {
     }
   }
 
-  // AC-08 — nhân viên ghi nhận thông tin đăng ký học hộ khách
+  // Thanh toán từng phần + ưu đãi (ưu đãi chỉ chỉnh được khi chưa thu đồng nào)
+  const openPayment = (row: RegistrationRow) => {
+    setPaymentTarget(row)
+    const hasVoucher = !!row.academy_course_voucher_id
+    setPromoTab(hasVoucher ? 'discount' : 'manual')
+    setManualMode('percent')
+    paymentForm.resetFields()
+    const reasonMatch = (row.note ?? '').match(/(?:^|\|\s*)Ưu đãi:\s*([^|]*)/)
+    const debt = Math.max(Number(row.final_tuition ?? 0) - Number(row.paid_amount ?? 0), 0)
+    paymentForm.setFieldsValue({
+      discount_value: hasVoucher ? undefined : (row.discount_percent ?? 0),
+      discount_reason: reasonMatch?.[1]?.trim() ?? '',
+      academy_course_voucher_id: row.academy_course_voucher_id ?? null,
+      amount: debt > 0 ? debt : undefined,
+      method: activePaymentMethods.find((item) => item.code === 'CASH')?.code ?? activePaymentMethods[0]?.code,
+    })
+  }
+
+  const submitPayment = async () => {
+    if (!paymentTarget) return
+    try {
+      await paymentForm.validateFields()
+      const values = paymentForm.getFieldsValue(true) as {
+        discount_value?: number
+        discount_reason?: string
+        academy_course_voucher_id?: string | null
+        amount?: number
+        method?: string
+        payment_note?: string
+      }
+      const promoLocked = Number(paymentTarget.paid_amount ?? 0) > 0
+      const payAmount = Number(values.amount ?? 0)
+      if (promoLocked && payAmount <= 0) {
+        message.error('Nhập số tiền thanh toán')
+        return
+      }
+      setSavingPayment(true)
+      if (!promoLocked) {
+        const manualValue = Number(values.discount_value ?? 0)
+        const useManual = promoTab === 'manual' && manualValue > 0
+        const reason = (values.discount_reason ?? '').trim()
+        // Lý do giảm lưu trong Ghi chú dưới dạng segment "Ưu đãi: ..." — thay thế thay vì cộng dồn
+        const noteBase = (paymentTarget.note ?? '').replace(/\s*\|?\s*Ưu đãi:[^|]*/g, '').trim()
+        const note = reason ? (noteBase ? `${noteBase} | Ưu đãi: ${reason}` : `Ưu đãi: ${reason}`) : noteBase
+        await statusMutation.mutateAsync({
+          id: paymentTarget.id,
+          data: {
+            status: paymentTarget.status ?? 'PENDING',
+            ...(useManual
+              ? manualMode === 'percent'
+                ? { discount_percent: manualValue }
+                : { discount_amount: manualValue }
+              : { discount_percent: 0 }),
+            academy_course_voucher_id: useManual ? null : (values.academy_course_voucher_id || null),
+            note,
+          } as never,
+        })
+      }
+      if (payAmount > 0) {
+        await apiClient.post(`/academy/registrations/${paymentTarget.id}/payments/admin`, {
+          amount: payAmount,
+          method: values.method,
+          note: values.payment_note?.trim() || undefined,
+        })
+      }
+      message.success(payAmount > 0 ? 'Đã ghi nhận thanh toán' : 'Đã lưu ưu đãi')
+      setPaymentTarget(null)
+      await reload()
+    } catch (err) {
+      if ((err as { errorFields?: unknown })?.errorFields) return
+      message.error(errorMessage(err))
+      await reload()
+    } finally {
+      setSavingPayment(false)
+    }
+  }
+
+  // AC-08 — nhân viên ghi nhận thông tin đăng ký học hộ khách: chọn khách hàng làm học viên
   const openCreate = () => {
     createForm.resetFields()
+    setSelectedCustomer(null)
     setCreateOpen(true)
   }
 
   const submitCreate = async () => {
     try {
       const values = await createForm.validateFields()
+      if (!selectedCustomer?.phone) {
+        message.error('Chọn khách hàng làm học viên')
+        return
+      }
       setCreating(true)
       await postAcademyRegistrationsAdmin({
-        full_name: values.full_name,
-        phone: values.phone,
-        email: values.email || undefined,
+        full_name: selectedCustomer.full_name,
+        phone: selectedCustomer.phone,
+        email: selectedCustomer.email || undefined,
         course_id: values.course_id,
-        academy_course_voucher_id: values.academy_course_voucher_id || undefined,
         note: values.note || undefined,
       })
       message.success('Đã thêm đăng ký — hệ thống tự động đối soát học viên cũ')
@@ -123,6 +241,24 @@ export default function AcademyRegistrations() {
       message.error(errorMessage(err))
     } finally {
       setCreating(false)
+    }
+  }
+
+  const submitQuickCustomer = async () => {
+    try {
+      const values = await quickCustomerForm.validateFields()
+      const response = await postUsersCustomersAdmin(values as never)
+      const created = pickData<Customer | undefined>(response)
+      if (!created?.id) throw new Error('Không nhận được hồ sơ khách hàng vừa tạo')
+      setSelectedCustomer(created)
+      createForm.setFieldValue('customer_id', created.id)
+      setCustomerSearchInput('')
+      setCustomerSearch('')
+      setQuickCustomerOpen(false)
+      message.success('Đã tạo khách hàng')
+    } catch (err) {
+      if ((err as { errorFields?: unknown })?.errorFields) return
+      message.error(errorMessage(err))
     }
   }
 
@@ -139,26 +275,43 @@ export default function AcademyRegistrations() {
       )
     },
     { title: 'Khóa học', key: 'course', width: 180, render: (_: unknown, row: RegistrationRow) => row.course?.name ?? courseById.get(row.course_id)?.name ?? '—' },
-    { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 120, render: (v: string) => <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.label ?? v}</Tag> },
     {
-      title: 'Ưu đãi', dataIndex: 'discount_percent', key: 'discount', width: 200,
-      render: (_v: number, row: RegistrationRow) => {
-        const details = [
-          row.course_voucher_title ? `Voucher: ${row.course_voucher_title}` : null,
-          Number(row.voucher_discount_amount ?? 0) > 0 ? `Giảm ${formatMoney(Number(row.voucher_discount_amount))} từ voucher` : null,
-          Number(row.discount_percent ?? 0) > 0 ? `Ưu đãi học viên cũ ${row.discount_percent}%` : null,
-        ].filter(Boolean)
-        return details.length ? <Typography.Text>{details.join(' · ')}</Typography.Text> : '—'
+      title: 'Học phí', key: 'tuition', width: 170,
+      render: (_: unknown, row: RegistrationRow) => {
+        const total = Number(row.final_tuition ?? 0)
+        const paid = Number(row.paid_amount ?? 0)
+        return (
+          <div>
+            <Tag color={total - paid > 0 ? 'orange' : 'green'} style={{ marginInlineEnd: 0 }}>
+              {formatMoney(paid)} / {formatMoney(total)}
+            </Tag>
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 4 }}>
+              {PAYMENT_STATUS_META[row.payment_status ?? '']?.label ?? row.payment_status ?? '—'}
+            </Typography.Text>
+          </div>
+        )
       },
     },
-    { title: 'Học phí cuối', dataIndex: 'final_tuition', key: 'final_tuition', width: 120, align: 'right' as const, render: (v?: number) => formatMoney(Number(v ?? 0)) },
-    {
-      title: 'Thanh toán', dataIndex: 'payment_status', key: 'payment_status', width: 130,
-      render: (v?: string) => <Tag color={PAYMENT_STATUS_META[v ?? '']?.color}>{PAYMENT_STATUS_META[v ?? '']?.label ?? v ?? '—'}</Tag>,
-    },
-    { title: 'Người gọi', key: 'assigned', width: 120, render: (_: unknown, row: RegistrationRow) => row.user?.zalo_name ?? '—' },
-    { title: 'Liên hệ lúc', dataIndex: 'contacted_at', key: 'contacted_at', width: 120, render: (v?: string) => (v ? dayjs(v).format('DD/MM HH:mm') : '—') },
+    { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 120, render: (v: string) => <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.label ?? v}</Tag> },
     { title: 'Ghi chú', dataIndex: 'note', key: 'note', width: 180, ellipsis: true },
+    {
+      title: 'Thao tác', key: 'actions', align: 'center' as const, width: 110, fixed: 'right' as const,
+      render: (_: unknown, row: RegistrationRow) => (
+        <RowActionsMenu
+          compact
+          items={[
+            { key: 'view', icon: <EyeOutlined />, label: 'Xem' },
+            { key: 'progress', icon: <EditOutlined />, label: 'Tiến độ' },
+            { key: 'payment', icon: <WalletOutlined />, label: 'Thanh toán' },
+          ]}
+          onSelect={(key) => {
+            if (key === 'view') openView(row)
+            else if (key === 'progress') openUpdate(row)
+            else if (key === 'payment') openPayment(row)
+          }}
+        />
+      ),
+    },
   ]
 
   return (
@@ -258,12 +411,12 @@ export default function AcademyRegistrations() {
           loading={registrationsQuery.isLoading}
           columns={columns}
           dataSource={registrations}
-          scroll={{ x: 1390 }}
+          scroll={{ x: 980 }}
           pagination={false}
           mobileTitleKey="full_name"
-          onMobileCardClick={openUpdate}
+          onMobileCardClick={openView}
           onRow={(row) => ({
-            onClick: () => openUpdate(row),
+            onClick: () => openView(row),
             style: { cursor: 'pointer' },
           })}
         />
@@ -276,19 +429,46 @@ export default function AcademyRegistrations() {
         staffs={staffs}
         courses={courses}
         formatMoney={formatMoney}
+        viewOnly={viewOnly}
         saving={saving}
         onClose={() => setUpdateTarget(null)}
         onSubmit={submitUpdate}
+      />
+      <RegistrationPaymentModal
+        target={paymentTarget}
+        form={paymentForm}
+        vouchers={courseVouchers}
+        paymentMethods={activePaymentMethods}
+        methodsLoading={paymentMethodsQuery.isLoading}
+        currencySymbol={currencySymbol}
+        formatMoney={formatMoney}
+        promoTab={promoTab}
+        onPromoTabChange={setPromoTab}
+        manualMode={manualMode}
+        onManualModeChange={setManualMode}
+        saving={savingPayment}
+        onClose={() => setPaymentTarget(null)}
+        onSubmit={() => void submitPayment()}
       />
 
       <RegistrationCreateModal
         open={createOpen}
         form={createForm}
         courses={courses}
-        vouchers={courseVouchers}
+        customerOptions={customerOptions}
+        customersLoading={customersQuery.isLoading}
+        onCustomerSearch={setCustomerSearchInput}
+        onSelectCustomer={setSelectedCustomer}
+        onQuickCustomer={() => { quickCustomerForm.resetFields(); setQuickCustomerOpen(true) }}
         creating={creating}
         onCancel={() => setCreateOpen(false)}
         onSubmit={() => void submitCreate()}
+      />
+      <QuickCustomerModal
+        open={quickCustomerOpen}
+        form={quickCustomerForm}
+        onCancel={() => setQuickCustomerOpen(false)}
+        onOk={() => void submitQuickCustomer()}
       />
     </div>
   )

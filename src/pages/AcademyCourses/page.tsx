@@ -1,8 +1,7 @@
 import ResponsiveTable from '@/components/base/ResponsiveTable'
 import { useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, Modal, Tag, message } from 'antd'
-import { BookOutlined, CheckCircleOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
-import dayjs from 'dayjs'
+import { Alert, Button, Form, Image, Input, Modal, Space, Tag, message } from 'antd'
+import { AppstoreOutlined, BookOutlined, CheckCircleOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, PictureOutlined, PlusOutlined } from '@ant-design/icons'
 import PageTitle from '@/components/base/PageTitle'
 import StatCards, { type StatItem } from '@/components/base/StatCards'
 import RowActionsMenu from '@/components/base/RowActionsMenu'
@@ -14,6 +13,10 @@ import type { AcademyCourse } from '@/api/models/academyCourse'
 import type { Branch } from '@/api/models/branch'
 import { getGetAcademyCoursesAdminQueryKey, useDeleteAcademyCoursesIdAdmin, useGetAcademyCoursesAdmin, usePostAcademyCoursesAdmin, usePutAcademyCoursesIdAdmin } from '@/api/endpoints/academy'
 import { useGetBranchesAdmin } from '@/api/endpoints/branches'
+import { getGetLookupListsAdminQueryKey, useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
+import LookupItemsManager from '@/components/LookupItemsManager'
+import type { LookupItem } from '@/api/models/lookupItem'
+import type { LookupList } from '@/api/models/lookupList'
 import useCustomFieldDefinitions from '@/hooks/useCustomFieldDefinitions'
 import { Can, useAbility } from '@casl/react'
 import { useState } from 'react'
@@ -27,7 +30,7 @@ import './academy-courses.css'
 
 export default function AcademyCourses() {
   const queryClient = useQueryClient()
-  const { format: formatMoney } = useBrandCurrency()
+  const { format: formatMoney, symbol: currencySymbol } = useBrandCurrency()
   const courseFields = useCustomFieldDefinitions('COURSE')
   const [page, setPage] = useState(1)
   const [limit] = useState(10)
@@ -44,6 +47,13 @@ export default function AcademyCourses() {
   const [editing, setEditing] = useState<AcademyCourse | null>(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm<CourseFormValues>()
+  const [catOpen, setCatOpen] = useState(false)
+  // Danh mục khóa học = lookup list động academy.categories (md 34 §4.1); fallback enum cũ khi list chưa có
+  const academyCatQuery = useGetLookupListsAdmin({ key: 'academy.categories', items_is_active: 'true' } as never)
+  const academyCatList = (pickData<(LookupList & { lookup_items?: LookupItem[] })[]>(academyCatQuery.data) ?? [])[0]
+  const categoryOptions = academyCatList?.lookup_items?.length
+    ? academyCatList.lookup_items.map((item) => ({ value: item.code, label: item.label }))
+    : CATEGORY_OPTIONS
 
   const applySearch = (nextKeyword: string) => {
     setSearchText(nextKeyword)
@@ -57,6 +67,7 @@ export default function AcademyCourses() {
   const { isAdmin } = useCustomerProfileAccess()
   const canUpdate = isAdmin && ability.can('UPDATE', 'ACADEMY_COURSE')
   const canDelete = isAdmin && ability.can('DELETE', 'ACADEMY_COURSE')
+  const canManageCategories = isAdmin && ability.can('READ' as never, 'LOOKUP')
 
   const reload = async () => {
     await queryClient.invalidateQueries({ queryKey: getGetAcademyCoursesAdminQueryKey() })
@@ -74,14 +85,15 @@ export default function AcademyCourses() {
     form.resetFields()
     form.setFieldsValue(row ? {
       ...row,
-      start_date: row.start_date ? dayjs(row.start_date) : undefined,
-      end_date: row.end_date ? dayjs(row.end_date) : undefined,
+      // DECIMAL từ Sequelize trả về string → ép số để rule type:'number' pass
+      tuition: Number(row.tuition),
+      start_date: undefined,
+      end_date: undefined,
       cover_file_id: (row as { cover_file?: { id?: string } }).cover_file?.id ?? (row as { cover_file_id?: string }).cover_file_id ?? null,
       custom_fields: row.custom_fields ?? {},
     } : {
-      code: '',
       name: '',
-      category: 'OTHER',
+      category: (categoryOptions[0]?.value ?? 'OTHER') as CourseFormValues['category'],
       level: 'BASIC',
       tuition: 0,
       is_active: true,
@@ -96,10 +108,7 @@ export default function AcademyCourses() {
       setSaving(true)
       const dto = {
         ...values,
-        code: values.code.trim(),
         name: values.name.trim(),
-        start_date: values.start_date?.format('YYYY-MM-DD') ?? null,
-        end_date: values.end_date?.format('YYYY-MM-DD') ?? null,
         custom_fields: normalizeCustomFieldValues(courseFields, values.custom_fields ?? {}, editing?.custom_fields ?? {}),
       }
       if (editing) await updateMutation.mutateAsync({ id: editing.id, data: { ...editing, ...dto } as never })
@@ -192,16 +201,27 @@ export default function AcademyCourses() {
         }
         right={
           isAdmin ? (
-            <Can I="CREATE" a="ACADEMY_COURSE">
-              <Button
-                type="primary"
-                className="academy-course-create-button keep-label"
-                icon={<PlusOutlined />}
-                aria-label="Thêm khóa học"
-                title="Thêm khóa học"
-                onClick={() => openEditor()}
-              >Thêm khóa học</Button>
-            </Can>
+            <Space wrap>
+              {canManageCategories && (
+                <Button
+                  className="keep-label"
+                  icon={<AppstoreOutlined />}
+                  aria-label="Quản lí danh mục khóa học"
+                  title="Quản lí danh mục khóa học"
+                  onClick={() => setCatOpen(true)}
+                >Quản lí danh mục</Button>
+              )}
+              <Can I="CREATE" a="ACADEMY_COURSE">
+                <Button
+                  type="primary"
+                  className="academy-course-create-button keep-label"
+                  icon={<PlusOutlined />}
+                  aria-label="Thêm khóa học"
+                  title="Thêm khóa học"
+                  onClick={() => openEditor()}
+                >Thêm khóa học</Button>
+              </Can>
+            </Space>
           ) : undefined
         }
       >
@@ -222,18 +242,23 @@ export default function AcademyCourses() {
             style: { cursor: 'pointer' },
           })}
           columns={[
-          { key: 'code', title: 'Mã khóa', dataIndex: 'code' },
           {
-            key: 'name', title: 'Tên khóa học', dataIndex: 'name', render: (value: string, row: AcademyCourse) => {
+            title: 'Ảnh',
+            key: 'cover',
+            width: 76,
+            render: (_: unknown, row: AcademyCourse) => {
               const src = fileSrc((row as { cover_file?: { path?: string } }).cover_file)
-              return (
-                <span className="academy-course-name">
-                  {src ? <img src={src} alt="" width={44} height={44} className="academy-course-cover" /> : null}
-                  <span className="academy-course-name-text">{value}</span>
-                </span>
+              return src ? (
+                <Image src={src} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 8 }} />
+              ) : (
+                <div style={{ width: 48, height: 48, borderRadius: 8, background: 'var(--brand-bg)', display: 'grid', placeItems: 'center', color: '#B9BDC2' }}>
+                  <PictureOutlined />
+                </div>
               )
-            }
+            },
           },
+          { key: 'code', title: 'Mã khóa', dataIndex: 'code' },
+          { key: 'name', title: 'Tên khóa học', dataIndex: 'name' },
           {
             key: 'branch',
             title: 'Cơ sở',
@@ -242,7 +267,7 @@ export default function AcademyCourses() {
             render: (id?: string | null) =>
               id ? branches.find((branch) => branch.id === id)?.name ?? '—' : 'Tất cả cơ sở',
           },
-          { key: 'category', title: 'Danh mục', dataIndex: 'category', render: (value: string) => CATEGORY_OPTIONS.find((item) => item.value === value)?.label ?? value },
+          { key: 'category', title: 'Danh mục', dataIndex: 'category', render: (value: string) => categoryOptions.find((item) => item.value === value)?.label ?? value },
           { key: 'level', title: 'Trình độ', dataIndex: 'level', render: (value: string) => LEVEL_OPTIONS.find((item) => item.value === value)?.label ?? value },
           { key: 'tuition', title: 'Học phí', dataIndex: 'tuition', render: (value: number) => formatMoney(value) },
           { key: 'is_active', title: 'Trạng thái', dataIndex: 'is_active', width: 110, render: (value: boolean) => <Tag color={value ? 'green' : 'default'}>{value ? 'Đang mở' : 'Đã ẩn'}</Tag> },
@@ -268,6 +293,7 @@ export default function AcademyCourses() {
         detail={detail}
         branches={branches}
         courseFields={courseFields}
+        categoryOptions={categoryOptions}
         formatMoney={formatMoney}
         onClose={() => setDetail(null)}
       />
@@ -277,10 +303,34 @@ export default function AcademyCourses() {
         editing={editing}
         branches={branches}
         courseFields={courseFields}
+        categoryOptions={categoryOptions}
+        currencySymbol={currencySymbol}
         saving={saving}
         onCancel={() => setOpen(false)}
         onSubmit={() => void save()}
       />
+      <Modal
+        title="Danh mục khóa học"
+        open={catOpen}
+        onCancel={() => {
+          setCatOpen(false)
+          void queryClient.invalidateQueries({ queryKey: getGetLookupListsAdminQueryKey() })
+        }}
+        footer={null}
+        width="min(1200px, calc(100vw - 24px))"
+        destroyOnHidden
+      >
+        {academyCatList ? (
+          <LookupItemsManager listId={academyCatList.id} />
+        ) : (
+          <Alert
+            type="warning"
+            showIcon
+            message="Chưa có danh mục academy.categories"
+            description="Danh mục khóa học chưa được khởi tạo trên hệ thống nên đang dùng bộ danh mục mặc định."
+          />
+        )}
+      </Modal>
     </>
   )
 }
