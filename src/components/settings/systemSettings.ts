@@ -92,7 +92,6 @@ export const notYetFunctionalSettings: ReadonlySet<string> = new Set([
   'academy.levels',
   'module.shop_checkout',
   'content.max_video_mb',
-  'content.notify_on_publish',
 ])
 
 export function sectionForGroup(group: string) {
