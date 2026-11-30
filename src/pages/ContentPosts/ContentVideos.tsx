@@ -18,6 +18,7 @@ import ResponsiveTable from '@/components/base/ResponsiveTable'
 import RowActionsMenu from '@/components/base/RowActionsMenu'
 import ToolbarRow from '@/components/base/ToolbarRow'
 import ListPagination from '@/components/base/ListPagination'
+import { useGetConfig } from '@/api/endpoints/config'
 
 const STATUSES = {
   draft: { label: 'Nháp', color: 'default' },
@@ -126,6 +127,8 @@ function LocalVideoPreview({ file, cover }: { file: File; cover?: string }) {
 function VideoFilePicker({ value, onChange, hasStoredFile }: { value?: File | null; onChange?: (file: File | null) => void; hasStoredFile?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const { message } = App.useApp()
+  const configQuery = useGetConfig(undefined, { query: { staleTime: 60_000 } })
+  const maxVideoMb = Number(pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['content.max_video_mb']) || 100
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -141,10 +144,10 @@ function VideoFilePicker({ value, onChange, hasStoredFile }: { value?: File | nu
           const file = event.target.files?.[0]
           event.target.value = ''
           if (!file) return
-          if (!/\.(mp4|webm)$/i.test(file.name) || file.size > 100 * 1024 * 1024) {
-            message.error('Chọn video MP4 hoặc WebM không quá 100 MB')
-            return
-          }
+         if (!/\.(mp4|webm)$/i.test(file.name) || file.size > maxVideoMb * 1024 * 1024) {
+  message.error(`Chọn video MP4 hoặc WebM không quá ${maxVideoMb} MB`)
+  return
+}
           onChange?.(file)
         }}
       />
@@ -290,6 +293,8 @@ export default function ContentVideos() {
       queryFn: async ({ signal }: { signal: AbortSignal }) => pickData<ProductRow>(await getProductsIdAdmin(id, signal)) ?? null,
     })),
   })
+  const configQuery = useGetConfig(undefined, { query: { staleTime: 60_000 } })
+  const maxVideoMb = Number(pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['content.max_video_mb']) || 100
   const productsById = new Map([...Object.values(linkedProducts), ...productRows, ...attachedProducts.flatMap(({ data }) => data ? [data] : [])].map((product) => [product.id, product]))
   const [categoryForm] = Form.useForm<CategoryFields>()
   const canEdit = ability.can('UPDATE', 'CONTENT')
@@ -633,7 +638,7 @@ export default function ContentVideos() {
                 </Form.Item>
                 <fieldset className="min-w-0 rounded-lg border border-(--brand-border-soft) px-3 pb-2">
                   <legend className="w-auto px-1 text-sm font-semibold">Nguồn video</legend>
-                <Form.Item name="file" extra="MP4 hoặc WebM, tối đa 100 MB" rules={[{
+                <Form.Item name="file" extra={`MP4 hoặc WebM, tối đa ${maxVideoMb} MB`} rules={[{
                   validator: (_, file: File | null | undefined) =>
                     file || (file !== null && editor !== 'new' && editor.fileId)
                       ? Promise.resolve()
