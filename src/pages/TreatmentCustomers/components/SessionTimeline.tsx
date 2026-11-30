@@ -425,9 +425,16 @@ export default function SessionTimeline({
                     {st.label}
                   </span>
                   {s.status === 'completed' && Number(s.session_value || 0) > 0 && !s.is_warranty && (
-                    <DetailChip tone={s.payment_status === 'PAID' ? 'success' : 'pending'}>
-                      {s.payment_status === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                    </DetailChip>
+                    <>
+                      <DetailChip tone={s.payment_status === 'PAID' ? 'success' : s.payment_status === 'PARTIAL' ? 'primary' : 'pending'}>
+                        {s.payment_status === 'PAID' ? 'Đã thanh toán' : s.payment_status === 'PARTIAL' ? 'Thanh toán một phần' : 'Chưa thanh toán'}
+                      </DetailChip>
+                      {s.payment_status === 'PARTIAL' && (
+                        <DetailChip tone="pending">
+                          {`Đã trả ${formatMoney(Number(s.paid_amount ?? 0))} / ${formatMoney(Number(s.payable_amount ?? 0))}`}
+                        </DetailChip>
+                      )}
+                    </>
                   )}
                   {!!s.is_warranty && <DetailChip tone="pending">Bảo hành</DetailChip>}
                   {!!s.service?.title && <DetailChip>{s.service.title}</DetailChip>}
@@ -486,7 +493,9 @@ export default function SessionTimeline({
                   <Space size={6} wrap className={ctStatus === 'ACTIVE' ? undefined : 'ml-auto'}>
                     {s.payment_status !== 'PAID' && onPaySession && (
                       <Button type="primary" icon={<DollarOutlined />} onClick={() => onPaySession(s)}>
-                        Thanh toán
+                        {s.payment_status === 'PARTIAL'
+                          ? `Thanh toán · ${formatMoney(Math.max(Number(s.payable_amount ?? 0) - Number(s.paid_amount ?? 0), 0))}`
+                          : 'Thanh toán'}
                       </Button>
                     )}
                   </Space>

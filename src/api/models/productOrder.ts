@@ -33,6 +33,9 @@ export interface ProductOrder {
   total_amount?: number;
   user_voucher_id?: ProductOrderUserVoucherId;
   voucher_title_snapshot?: ProductOrderVoucherTitleSnapshot;
+  /** @minimum 0 */
+  paid_amount?: number;
+  payment_status?: string;
   created_at?: string;
   updated_at?: string;
 }

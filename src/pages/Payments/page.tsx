@@ -69,7 +69,7 @@ export default function Payments() {
   const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
   const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
   const canPrint = invoiceEnabled && ability.can('READ', 'PAYMENT') && ability.can('READ', 'TREATMENT')
-  const canPrintRow = (row: LedgerRow) => canPrint && !!row.customer_treatment_id && !row.voided_at
+  const canPrintRow = (row: LedgerRow) => false && canPrint && !!row.customer_treatment_id && !row.voided_at
 
   const params = {
     page,

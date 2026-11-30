@@ -59,6 +59,11 @@ export interface SessionRow {
   product_amount?: number
   payment_status?: string
   paid_at?: string
+  /** Số tiền đã thu của buổi (thanh toán một phần) và tổng cần thu chốt ở lần thu đầu */
+  paid_amount?: number
+  payable_amount?: number
+  /** Mức giảm sản phẩm đã chốt ở lần thu đầu (giảm tay hoặc voucher sản phẩm) */
+  product_discount_amount?: number
   is_warranty?: boolean
   custom_fields?: Record<string, unknown>
   session_products?: SessionProductRow[]

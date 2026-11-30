@@ -501,22 +501,32 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         return
       }
       if (paySession) {
-        // Thanh toán theo buổi: BE tính số tiền của buổi (theo tỷ lệ sau ưu đãi, tối đa công nợ)
+        // Thanh toán theo buổi: BE tính số tiền của buổi (theo tỷ lệ sau ưu đãi, tối đa công nợ); cho thu một phần
         if (productPromoMode === 'voucher' && productVoucherSel && !selectedProductVoucher?.eligible) {
           message.error('Voucher sản phẩm không áp dụng được')
           return
         }
-        await apiClient({
+        if (Number(values.amount) > sessionRemaining) {
+          message.error('Số tiền vượt quá số còn lại của buổi')
+          return
+        }
+        const response = await apiClient({
           url: `/sessions/${paySession.id}/pay/admin`,
           method: 'PUT',
           data: {
+            amount: Number(values.amount),
             method: values.method,
             note: values.note,
             ...(productPromoMode === 'manual' && productDiscount > 0 ? { product_discount: { mode: productManualType, value: Number(productManualValue) } } : {}),
             ...(productPromoMode === 'voucher' && selectedProductVoucher?.eligible ? { product_voucher: { source: selectedProductVoucher.source, ref_id: selectedProductVoucher.ref_id } } : {}),
           },
         })
-        message.success(`Đã thanh toán buổi #${paySession.session_no}`)
+        const updated = pickData<{ payment_status?: string }>(response)
+        message.success(
+          updated?.payment_status === 'PAID'
+            ? `Đã thanh toán đủ buổi #${paySession.session_no}`
+            : `Đã ghi nhận thanh toán một phần buổi #${paySession.session_no}`,
+        )
         setSessionsRefreshKey((key) => key + 1)
       } else {
         // Sau khi áp ưu đãi, số tiền thanh toán = công nợ còn lại (preview có thể lệch do trần/caps phía BE)
@@ -692,6 +702,8 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
   const selectedProductVoucher = productVouchers.find((voucher) => productVoucherKey(voucher) === productVoucherSel) ?? null
   const productDiscount = (() => {
     if (soldSubtotal <= 0) return 0
+    // Buổi đã thu một phần: ưu đãi sản phẩm đã chốt ở lần thu đầu — hiển thị theo mức đã lưu, không tính lại
+    if (paySession && Number(paySession.paid_amount ?? 0) > 0) return Number(paySession.product_discount_amount ?? 0)
     if (productPromoMode === 'manual' && Number(productManualValue ?? 0) > 0) {
       const raw = productManualType === 'percent' ? Math.round((soldSubtotal * Number(productManualValue)) / 100) : Math.round(Number(productManualValue))
       return Math.min(raw, soldSubtotal)
@@ -700,10 +712,17 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     return 0
   })()
   const sessionPayable = sessionServicePayable + (soldSubtotal - productDiscount)
+  // Đã thu của buổi này (thanh toán một phần) — phần còn lại là số cần thu lần này
+  const sessionPaid = Number(paySession?.paid_amount ?? 0)
+  // Buổi đã thu một phần: tổng cần thu chốt ở lần đầu (kèm ưu đãi đã áp) — lấy từ DB để hiển thị đúng
+  const storedPayable = Number(paySession?.payable_amount ?? 0)
+  const sessionRemaining = sessionPaid > 0 && storedPayable > 0
+    ? Math.max(storedPayable - sessionPaid, 0)
+    : Math.max(sessionPayable - sessionPaid, 0)
 
   useEffect(() => {
-    if (payOpen) payForm.setFieldsValue({ amount: sessionPayable })
-  }, [payForm, payOpen, sessionPayable])
+    if (payOpen) payForm.setFieldsValue({ amount: sessionRemaining })
+  }, [payForm, payOpen, sessionRemaining])
 
   const canReadDiscount = ability.can('READ', 'DISCOUNT')
   const canRedeemPoints = ability.can('POINTS_ADJUST', 'MEMBERSHIP')
@@ -1237,6 +1256,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         sessionMode={!!paySession}
         sessionValue={Number(paySession?.session_value ?? 0)}
         sessionPayable={sessionPayable}
+        sessionPaid={sessionPaid}
         sessionServicePayable={sessionServicePayable}
         productPromo={{
           items: sessionProducts,
@@ -1255,7 +1275,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
           voucherKey: productVoucherSel,
           onVoucherKeyChange: setProductVoucherSel,
         }}
-        onPrint={canPrintSession ? () => void printPaySession() : undefined}
+        onPrint={undefined}
         onCancel={() => { setPayOpen(false); setPayTargetId(null); setPaySession(null) }}
         onOk={() => void submitPayment()}
       />
