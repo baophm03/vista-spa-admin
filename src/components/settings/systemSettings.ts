@@ -91,7 +91,6 @@ export const notYetFunctionalSettings: ReadonlySet<string> = new Set([
   'customer.shared_across_branches',
   'academy.levels',
   'module.shop_checkout',
-  'content.max_video_mb',
   'content.notify_on_publish',
 ])
 
