@@ -128,7 +128,7 @@ export default function AcademyRegistrations() {
 
   const columns = [
     {
-      title: 'Học viên', dataIndex: 'full_name', key: 'full_name', render: (v: string, row: RegistrationRow) => (
+      title: 'Học viên', dataIndex: 'full_name', key: 'full_name', width: 220, render: (v: string, row: RegistrationRow) => (
         <div>
           <Space size={6} wrap>
             <Typography.Text strong>{v}</Typography.Text>
@@ -138,10 +138,10 @@ export default function AcademyRegistrations() {
         </div>
       )
     },
-    { title: 'Khóa học', key: 'course', width: 200, render: (_: unknown, row: RegistrationRow) => row.course?.name ?? courseById.get(row.course_id)?.name ?? '—' },
-    { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 130, render: (v: string) => <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.label ?? v}</Tag> },
+    { title: 'Khóa học', key: 'course', width: 180, render: (_: unknown, row: RegistrationRow) => row.course?.name ?? courseById.get(row.course_id)?.name ?? '—' },
+    { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 120, render: (v: string) => <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.label ?? v}</Tag> },
     {
-      title: 'Ưu đãi', dataIndex: 'discount_percent', key: 'discount', width: 220,
+      title: 'Ưu đãi', dataIndex: 'discount_percent', key: 'discount', width: 200,
       render: (_v: number, row: RegistrationRow) => {
         const details = [
           row.course_voucher_title ? `Voucher: ${row.course_voucher_title}` : null,
@@ -151,14 +151,14 @@ export default function AcademyRegistrations() {
         return details.length ? <Typography.Text>{details.join(' · ')}</Typography.Text> : '—'
       },
     },
-    { title: 'Học phí cuối', dataIndex: 'final_tuition', key: 'final_tuition', width: 130, align: 'right' as const, render: (v?: number) => formatMoney(Number(v ?? 0)) },
+    { title: 'Học phí cuối', dataIndex: 'final_tuition', key: 'final_tuition', width: 120, align: 'right' as const, render: (v?: number) => formatMoney(Number(v ?? 0)) },
     {
-      title: 'Thanh toán', dataIndex: 'payment_status', key: 'payment_status', width: 150,
+      title: 'Thanh toán', dataIndex: 'payment_status', key: 'payment_status', width: 130,
       render: (v?: string) => <Tag color={PAYMENT_STATUS_META[v ?? '']?.color}>{PAYMENT_STATUS_META[v ?? '']?.label ?? v ?? '—'}</Tag>,
     },
-    { title: 'Người gọi', key: 'assigned', width: 130, render: (_: unknown, row: RegistrationRow) => row.user?.zalo_name ?? '—' },
-    { title: 'Liên hệ lúc', dataIndex: 'contacted_at', key: 'contacted_at', width: 140, render: (v?: string) => (v ? dayjs(v).format('DD/MM HH:mm') : '—') },
-    { title: 'Ghi chú', dataIndex: 'note', key: 'note', ellipsis: true },
+    { title: 'Người gọi', key: 'assigned', width: 120, render: (_: unknown, row: RegistrationRow) => row.user?.zalo_name ?? '—' },
+    { title: 'Liên hệ lúc', dataIndex: 'contacted_at', key: 'contacted_at', width: 120, render: (v?: string) => (v ? dayjs(v).format('DD/MM HH:mm') : '—') },
+    { title: 'Ghi chú', dataIndex: 'note', key: 'note', width: 180, ellipsis: true },
   ]
 
   return (
@@ -258,7 +258,7 @@ export default function AcademyRegistrations() {
           loading={registrationsQuery.isLoading}
           columns={columns}
           dataSource={registrations}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 1390 }}
           pagination={false}
           mobileTitleKey="full_name"
           onMobileCardClick={openUpdate}

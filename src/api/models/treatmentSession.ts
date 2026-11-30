@@ -18,6 +18,7 @@ import type { TreatmentSessionConcern } from './treatmentSessionConcern';
 import type { TreatmentSessionProductsUsed } from './treatmentSessionProductsUsed';
 import type { TreatmentSessionResult } from './treatmentSessionResult';
 import type { TreatmentSessionCustomFields } from './treatmentSessionCustomFields';
+import type { TreatmentSessionProduct } from './treatmentSessionProduct';
 
 /**
  * One session inside a customer treatment
@@ -47,6 +48,8 @@ export interface TreatmentSession {
   products_used?: TreatmentSessionProductsUsed;
   result?: TreatmentSessionResult;
   custom_fields?: TreatmentSessionCustomFields;
+  /** Sản phẩm đi kèm buổi (bán kèm / tặng kèm) */
+  session_products?: TreatmentSessionProduct[];
   created_at?: string;
   updated_at?: string;
 }

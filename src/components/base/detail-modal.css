@@ -526,6 +526,24 @@
 .detail-modal .dm-session > :last-child {
   padding-bottom: 16px;
 }
+.detail-modal .dm-session-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+.detail-modal .dm-session-toggle:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+.detail-modal .dm-session-caret {
+  flex: none;
+  font-size: 12px;
+  color: var(--dm-sub);
+  transition: transform 0.2s;
+}
+.detail-modal .dm-session-collapsed > .dm-session-head {
+  border-bottom: 0;
+  padding-bottom: 14px;
+}
 .detail-modal .dm-value-sub {
   font-size: 13px;
   color: var(--dm-sub);
