@@ -1,4 +1,4 @@
-import { Button, Modal, message } from 'antd'
+import { Button, Modal } from 'antd'
 import {
   CalendarOutlined,
   EditOutlined,
@@ -7,14 +7,9 @@ import {
   StarOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
-import { printHtml, pickData } from '@/api/helpers'
-import { useGetConfig } from '@/api/endpoints/config'
-import { useGetBranches } from '@/api/endpoints/branches'
 import type { CustomerTreatment } from '@/api/models/customerTreatment'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
-import { useBrandDateTime, useBrandRuntime } from '@/themeRuntime'
-import { objectKeySrc } from '@/hooks/useFileUrl'
-import { buildSessionInvoiceHtml } from '@/utils/invoicePrint'
+import { useBrandDateTime } from '@/themeRuntime'
 import CustomerAvatar from '@/pages/Customers/components/CustomerAvatar'
 import DetailModal, {
   DetailCard,
@@ -57,7 +52,7 @@ interface TreatmentDetailModalProps {
   isAdmin: boolean
   addingSessionId: string | null
   onAddSession: (row: CustomerTreatment) => void
-  paymentMethods: { code: string; label: string }[]
+  onPaySession: (row: CustomerTreatment, session: SessionRow) => void
   payments: PaymentRow[]
   payLoading: boolean
   paymentMethodLabels: Record<string, string>
@@ -91,7 +86,7 @@ export default function TreatmentDetailModal({
   isAdmin,
   addingSessionId,
   onAddSession,
-  paymentMethods,
+  onPaySession,
   payments,
   payLoading,
   paymentMethodLabels,
@@ -108,12 +103,6 @@ export default function TreatmentDetailModal({
   onClose,
 }: TreatmentDetailModalProps) {
   const { formatDateTime } = useBrandDateTime()
-  const brand = useBrandRuntime()
-  // Module hóa đơn tắt (config module.invoice) — ẩn nút In phiếu thay vì cho bấm lỗi
-  const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
-  const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
-  const canPrint = canReadPayments && invoiceEnabled
-  const invoiceBranches = useGetBranches({ query: { enabled: canPrint && !!detail } })
   if (!detail) return null
 
   const status = STATUS_META[detail.status ?? '']
@@ -206,20 +195,6 @@ export default function TreatmentDetailModal({
       onOk: () => onCancelTreatment(detail),
     })
   }
-  const printSession = async (session: SessionRow) => {
-    const response = invoiceBranches.data ?? (await invoiceBranches.refetch()).data
-    if (!response) {
-      message.error('Không tải được danh sách cơ sở để in phiếu')
-      return
-    }
-    printHtml(buildSessionInvoiceHtml({
-      treatment: detail,
-      session,
-      branches: response.responseData ?? [],
-      brandName: brand.name,
-      logoUrl: objectKeySrc(brand.logoUrl),
-    }))
-  }
   const hasFooter = canCancel || canEdit || canAddSession
 
   return (
@@ -278,9 +253,7 @@ export default function TreatmentDetailModal({
           refreshKey={sessionsRefreshKey}
           focusSessionId={focusSessionId}
           onFocusSessionHandled={onFocusSessionHandled}
-          paymentMethods={paymentMethods}
-          canCollectSession={canEdit}
-          onPrintSession={canPrint ? (session) => void printSession(session) : undefined}
+          onPaySession={canEdit ? (session) => onPaySession(detail, session) : undefined}
         />
       )}
       {tab === 'payments' && renderPayments()}

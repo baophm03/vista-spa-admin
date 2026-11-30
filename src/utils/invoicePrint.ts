@@ -120,7 +120,7 @@ function renderInvoiceDocument(doc: InvoiceDocument): string {
 </div>
 ${doc.logoUrl ? `<img class="logo" src="${esc(doc.logoUrl)}" alt="" />` : ''}
 <div class="sub branch">
-	${branches.length ? branches.map((branch, index) => `<div>CS${index + 1}: ${esc(branch.address?.trim() || branch.name?.trim())}</div>`).join('') : esc(doc.brandName)}
+	${branches.length ? branches.map((branch, index) => `<div>${esc(branch.name?.trim() || `CS${index + 1}`)}: ${esc(branch.address?.trim() || branch.name?.trim())}</div>`).join('') : esc(doc.brandName)}
 	${phones.length ? `<div>ĐT: ${esc(phones.join(' - '))}</div>` : ''}
 </div>
 <div class="title">${esc(doc.title)}</div>
@@ -224,8 +224,10 @@ interface SessionInvoiceInput {
     payment_status?: string | null
     paid_at?: string | null
     completed_at?: string | null
-    session_products?: { type?: string | null; quantity?: number | null; product?: { name?: string | null; sku?: string | null } | null }[] | null
+    session_products?: { type?: string | null; quantity?: number | null; product?: { name?: string | null; sku?: string | null; price?: number | null } | null }[] | null
   }
+  /** Ưu đãi dự kiến đang chọn trong màn thanh toán (ghi đè phần chia theo tỷ lệ từ gói) */
+  override?: { discount: number; productDiscount?: number; productDiscountLabel?: string; payable: number }
   branches: InvoiceBranchInfo[]
   brandName: string
   logoUrl: string | null
@@ -241,12 +243,27 @@ export function buildSessionInvoiceHtml(input: SessionInvoiceInput): string {
   const packageName = (typeof snapshot.name === 'string' && snapshot.name) || 'Liệu trình'
   const itemName = `${packageName} — Buổi #${input.session.session_no}`
   const amount = Number(input.session.session_value) || 0
-  const paid = input.session.payment_status === 'PAID'
-  const productRows = (input.session.session_products ?? [])
+  const treatmentTotal = Number(t.total_amount) || 0
+  const treatmentDiscount = (Number(t.discount_amount) || 0) + (Number(t.points_discount) || 0)
+  const sessionDiscount = input.override
+    ? input.override.discount
+    : treatmentTotal > 0 ? Math.min(Math.round(amount * treatmentDiscount / treatmentTotal), amount) : 0
+  const products = input.session.session_products ?? []
+  const productSubtotal = products
+    .filter((item) => item.type === 'SOLD')
+    .reduce((sum, item) => sum + (Number(item.product?.price) || 0) * (Number(item.quantity) || 1), 0)
+  const productDiscount = input.override?.productDiscount ?? 0
+  const grossTotal = amount + productSubtotal
+  const totalDiscount = sessionDiscount + productDiscount
+  const payable = input.override ? input.override.payable : Math.max(grossTotal - totalDiscount, 0)
+  const hasPoints = (Number(t.points_discount) || 0) > 0
+  const productRows = products
     .map((item, index) => {
       const name = item.product?.name?.trim() || '—'
-      const label = `${name}${item.product?.sku ? ` (${item.product.sku})` : ''} × ${Number(item.quantity) || 1}`
-      return `<tr><td>${index + 2}</td><td>${esc(label)}</td><td class="num">${item.type === 'SOLD' ? 'Bán kèm' : 'Tặng kèm'}</td></tr>`
+      const qty = Number(item.quantity) || 1
+      const label = `${name}${item.product?.sku ? ` (${item.product.sku})` : ''} × ${qty}`
+      const sold = item.type === 'SOLD'
+      return `<tr><td>${index + 2}</td><td>${esc(label)}${sold ? '' : ' <i>(tặng kèm)</i>'}</td><td class="num">${sold ? money((Number(item.product?.price) || 0) * qty) : 'Tặng kèm'}</td></tr>`
     })
     .join('')
 
@@ -260,16 +277,21 @@ export function buildSessionInvoiceHtml(input: SessionInvoiceInput): string {
 	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(amount)}</td></tr>${productRows}</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng thanh toán:</td><td class="num">${money(amount)}</td></tr>
-	<tr><td>Trạng thái:</td><td class="num">${paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</td></tr>
+	<tr><td>Tiền buổi:</td><td class="num">${money(amount)}</td></tr>
+	<tr><td>${hasPoints ? 'Chiết khấu buổi và điểm quy đổi:' : `${discountLabel(sessionDiscount, amount).replace(/:$/, '')} (buổi):`}</td><td class="num">${money(sessionDiscount)}</td></tr>
+	<tr class="total"><td>Thành tiền buổi:</td><td class="num">${money(Math.max(amount - sessionDiscount, 0))}</td></tr>
+	${productSubtotal > 0 ? `<tr><td>Tiền sản phẩm:</td><td class="num">${money(productSubtotal)}</td></tr>
+	<tr><td>${esc(`${discountLabel(productDiscount, productSubtotal).replace(/:$/, '')} (sản phẩm)${input.override?.productDiscountLabel ? ` — ${input.override.productDiscountLabel}` : ''}:`)}</td><td class="num">${money(productDiscount)}</td></tr>
+	<tr class="total"><td>Thành tiền sản phẩm:</td><td class="num">${money(Math.max(productSubtotal - productDiscount, 0))}</td></tr>` : ''}
+	<tr class="total"><td>Tổng thanh toán:</td><td class="num">${money(payable)}</td></tr>
 </table>
-${paymentQr(!paid && amount > 0 && t.status !== 'CANCELLED')}
+${paymentQr(t.status !== 'CANCELLED')}
 `
 
   return renderInvoiceDocument({
     pageTitle: `Phiếu in — ${customerName || 'Khách hàng'} — ${itemName}`,
     logoUrl: input.logoUrl,
-    title: 'Phiếu thanh toán buổi',
+    title: 'Phiếu thanh toán',
     branches: input.branches,
     brandName: input.brandName,
     date: input.session.paid_at ?? input.session.completed_at ?? t.created_at,
