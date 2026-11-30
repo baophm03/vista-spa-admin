@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Alert,
   Button,
@@ -37,7 +38,7 @@ import MobileCards from '@/components/base/MobileCards'
 import TableEmpty from '@/components/base/TableEmpty'
 import { errorMessage, pickData } from '@/api/helpers'
 import { deleteProductCategoriesIdAdmin, getGetProductCategoriesAdminQueryKey, postProductCategoriesAdmin, putProductCategoriesIdAdmin, useGetProductCategoriesAdmin } from '@/api/endpoints/product-categories'
-import { deleteProductsIdAdmin, getGetProductsAdminQueryKey, postProductsAdmin, putProductsIdAdmin, useGetProductsAdmin } from '@/api/endpoints/products'
+import { deleteProductsIdAdmin, getGetProductsAdminQueryKey, getProductsIdAdmin, postProductsAdmin, putProductsIdAdmin, useGetProductsAdmin } from '@/api/endpoints/products'
 import { usePostFilesAdmin } from '@/api/endpoints/files'
 import { fileSrc, registerUploadedFile, resolveFileSrc, useFileUrlMap } from '@/hooks/useFileUrl'
 import type { ProductCreate } from '@/api/models/productCreate'
@@ -88,6 +89,21 @@ export default function Products() {
   const [categorySearch, setCategorySearch] = useState('')
   const [categoryPage, setCategoryPage] = useState(1)
   const [limit] = useState(10)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedProductId = searchParams.get('product')
+
+  useEffect(() => {
+    if (!linkedProductId) return
+    let cancelled = false
+    getProductsIdAdmin(linkedProductId)
+      .then((response) => {
+        const product = pickData<ProductRow | undefined>(response)
+        if (!cancelled && product) setViewing(product)
+      })
+      .catch((err) => { if (!cancelled) message.error(errorMessage(err)) })
+      .finally(() => { if (!cancelled) setSearchParams({}, { replace: true }) })
+    return () => { cancelled = true }
+  }, [linkedProductId, setSearchParams])
 
   const allCategoriesQuery = useGetProductCategoriesAdmin()
   const categories = (pickData<ProductCategoryRow[]>(allCategoriesQuery.data) ?? []) as ProductCategoryRow[]

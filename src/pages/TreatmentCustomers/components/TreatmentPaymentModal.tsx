@@ -1,5 +1,7 @@
-import { Alert, Card, Form, Grid, Input, InputNumber, Modal, Select, Space, Tabs, Typography } from 'antd'
+import { PrinterOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Form, Grid, Input, InputNumber, Modal, Select, Space, Tabs, Typography } from 'antd'
 import { TreatmentLoading } from './shared'
+import SessionProductPromo, { itemLineTotal, type SessionProductPromoProps } from './SessionProductPromo'
 import type { FormInstance } from 'antd'
 import type { LookupItem } from '@/api/models/lookupItem'
 import type { CustomerTreatment } from '@/api/models/customerTreatment'
@@ -52,15 +54,24 @@ interface TreatmentPaymentModalProps {
   promoRemaining: number
   canReadDiscount: boolean
   canRedeemPoints: boolean
+  /** Thanh toán theo buổi: số tiền do hệ thống tính, không sửa tay */
+  sessionMode?: boolean
+  /** Giá trị buổi đang thanh toán và số tiền phải thu sau ưu đãi (chỉ dùng khi sessionMode) */
+  sessionValue?: number
+  sessionPayable?: number
+  /** Phần tiền buổi (chưa gồm sản phẩm) sau ưu đãi gói */
+  sessionServicePayable?: number
+  productPromo?: SessionProductPromoProps
+  onPrint?: () => void
   onCancel: () => void
   onOk: () => void
 }
 
 function BillRow({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-      <Typography.Text type={muted ? 'secondary' : undefined} strong={strong}>{label}</Typography.Text>
-      <Typography.Text type={muted ? 'secondary' : undefined} strong={strong}>{value}</Typography.Text>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+      <Typography.Text type={muted ? 'secondary' : undefined} strong={strong} style={{ flex: 1, minWidth: 0 }}>{label}</Typography.Text>
+      <Typography.Text type={muted ? 'secondary' : undefined} strong={strong} style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>{value}</Typography.Text>
     </div>
   )
 }
@@ -105,6 +116,12 @@ export default function TreatmentPaymentModal({
   promoDiscount,
   canReadDiscount,
   canRedeemPoints,
+  sessionMode,
+  sessionValue = 0,
+  sessionPayable = 0,
+  sessionServicePayable = 0,
+  productPromo,
+  onPrint,
   onCancel,
   onOk,
 }: TreatmentPaymentModalProps) {
@@ -254,13 +271,52 @@ export default function TreatmentPaymentModal({
     >
       <Typography.Title level={5} style={{ marginTop: 0, marginBottom: isMobile ? 8 : 12 }}>Hóa đơn</Typography.Title>
       <Space direction="vertical" size={6} className="w-full!">
-        <BillRow label="Số tiền gốc" value={formatMoney(promoRow?.total_amount ?? 0)} />
-        <BillRow label="Ưu đãi đã áp dụng" value={`-${formatMoney(appliedDiscountAmount)}`} muted={appliedDiscountAmount <= 0} />
-        {selectedPromoLabel && <BillRow label={selectedPromoLabel} value={`-${formatMoney(promoDiscount)}`} />}
-        <BillRow label="Đã thanh toán" value={`-${formatMoney(paidAmount)}`} muted={paidAmount <= 0} />
+        {sessionMode ? (
+          <>
+            <Typography.Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>Buổi điều trị</Typography.Text>
+            <BillRow label="Giá trị buổi" value={formatMoney(sessionValue)} />
+            <BillRow
+              label="Ưu đãi buổi"
+              value={`-${formatMoney(Math.max(sessionValue - sessionServicePayable, 0))}`}
+              muted={sessionValue - sessionServicePayable <= 0}
+            />
+            <BillRow label="Thành tiền buổi" value={formatMoney(sessionServicePayable)} strong />
+            {productPromo && productPromo.items.length > 0 && (
+              <>
+                <div style={{ borderTop: '1px dashed #d9d9d9', margin: '6px 0 2px' }} />
+                <Typography.Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>Sản phẩm đi kèm</Typography.Text>
+                {productPromo.items.map((item) => (
+                  <BillRow
+                    key={item.id ?? `${item.product_id}:${item.type}`}
+                    label={`${item.product?.name ?? 'Sản phẩm'} × ${item.quantity}`}
+                    value={item.type === 'SOLD' ? formatMoney(itemLineTotal(item)) : 'Tặng kèm'}
+                    muted={item.type !== 'SOLD'}
+                  />
+                ))}
+                {productPromo.soldSubtotal > 0 && (
+                  <>
+                    <BillRow
+                      label="Ưu đãi sản phẩm"
+                      value={`-${formatMoney(productPromo.productDiscount)}`}
+                      muted={productPromo.productDiscount <= 0}
+                    />
+                    <BillRow label="Thành tiền sản phẩm" value={formatMoney(productPromo.soldSubtotal - productPromo.productDiscount)} strong />
+                  </>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <BillRow label="Số tiền gốc" value={formatMoney(promoRow?.total_amount ?? 0)} />
+            <BillRow label="Ưu đãi đã áp dụng" value={`-${formatMoney(appliedDiscountAmount)}`} muted={appliedDiscountAmount <= 0} />
+            {selectedPromoLabel && <BillRow label={selectedPromoLabel} value={`-${formatMoney(promoDiscount)}`} />}
+            <BillRow label="Đã thanh toán" value={`-${formatMoney(paidAmount)}`} muted={paidAmount <= 0} />
+          </>
+        )}
       </Space>
       <div style={{ borderTop: '1px dashed #d9d9d9', margin: isMobile ? '8px 0' : '12px 0', paddingTop: isMobile ? 8 : 12 }}>
-        <BillRow label="Còn lại" value={formatMoney(remainingAmount)} strong />
+        <BillRow label={sessionMode ? 'Cần thanh toán' : 'Còn lại'} value={formatMoney(sessionMode ? sessionPayable : remainingAmount)} strong />
       </div>
       {promoRow?.points_used ? (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -273,12 +329,19 @@ export default function TreatmentPaymentModal({
   return (
     <Modal
       className="treatment-form-modal"
-      title="Ghi nhận thanh toán"
+      title={sessionMode ? 'Thanh toán buổi' : 'Ghi nhận thanh toán'}
       open={open}
       onCancel={onCancel}
       onOk={onOk}
       okText="Thanh toán"
       cancelText="Hủy"
+      footer={(_, { OkBtn, CancelBtn }) => (
+        <>
+          {sessionMode && onPrint && <Button icon={<PrinterOutlined />} onClick={onPrint}>In phiếu</Button>}
+          <CancelBtn />
+          <OkBtn />
+        </>
+      )}
       confirmLoading={submitting}
       okButtonProps={{ disabled: lookupLoading || !!lookupError || activePaymentMethods.length === 0 }}
       width={isMobile ? 'calc(100vw - 24px)' : 'min(880px, calc(100vw - 24px))'}
@@ -286,6 +349,9 @@ export default function TreatmentPaymentModal({
       <div style={{ display: 'flex', gap: isMobile ? 12 : 20, alignItems: 'stretch', flexDirection: isMobile ? 'column' : 'row' }}>
         {isMobile && billPanel}
         <div style={{ flex: 1, minWidth: 0 }}>
+          {sessionMode && promoItems.length > 0 && (
+            <Typography.Text strong className="mb-1 block">Ưu đãi cho buổi điều trị</Typography.Text>
+          )}
           {promoItems.length > 0 && (
             <Tabs
               activeKey={promoTab}
@@ -293,10 +359,11 @@ export default function TreatmentPaymentModal({
               items={promoItems}
             />
           )}
+          {sessionMode && productPromo && <SessionProductPromo {...productPromo} />}
           <Form form={form} layout="vertical">
             {lookupError && <Alert type="error" showIcon message="Không thể ghi nhận thanh toán" description={lookupError} className="mb-4! max-lg:mb-3!" />}
             <Form.Item name="amount" label="Số tiền" rules={[{ required: true, message: 'Nhập số tiền' }]}>
-              <InputNumber min={1} step={50000} suffix={currencySymbol} className="w-full!" />
+              <InputNumber min={1} step={50000} suffix={currencySymbol} className="w-full!" disabled={sessionMode} />
             </Form.Item>
             {lookupLoading ? (
               <TreatmentLoading label="Đang tải phương thức thanh toán" count={1} />

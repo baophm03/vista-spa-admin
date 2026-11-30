@@ -57,6 +57,8 @@ export interface SessionRow {
   result?: string
   session_value?: number
   product_amount?: number
+  payment_status?: string
+  paid_at?: string
   is_warranty?: boolean
   custom_fields?: Record<string, unknown>
   session_products?: SessionProductRow[]
@@ -66,8 +68,8 @@ export interface SessionRow {
 export type SessionProductType = 'SOLD' | 'GIFT'
 
 export const SESSION_PRODUCT_TYPE_OPTIONS: { value: SessionProductType; label: string }[] = [
+  { value: 'SOLD', label: 'Mua kèm' },
   { value: 'GIFT', label: 'Tặng kèm' },
-  { value: 'SOLD', label: 'Bán kèm' },
 ]
 
 /** Sản phẩm đi kèm buổi — bảng trung gian treatment_session_product (buổi N-N sản phẩm) */
