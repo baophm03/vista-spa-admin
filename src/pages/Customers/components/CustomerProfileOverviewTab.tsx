@@ -128,6 +128,7 @@ export default function CustomerProfileOverviewTab({ profile, summary, fieldDefi
   }
 
   const rankName = membership?.card_rank?.name || summary?.rank?.name || customerRankName(profile)
+  const rank = rankRows.find((row) => row.id === membership?.card_rank_id)
 
   const debt = Number(summary?.debt_amount ?? 0)
   const points = Number(membership?.lifetime_points ?? summary?.points ?? 0)
@@ -181,7 +182,9 @@ export default function CustomerProfileOverviewTab({ profile, summary, fieldDefi
               <div className="dm-media">
                 <CustomerRankCard
                   rankName={rankName}
-                  imageFile={(rankRows.find((rank) => rank.id === membership?.card_rank_id) as any)?.image_file ?? null}
+                  customerCode={summary?.profile?.customer_code ?? profile.customer_code}
+                  imageFile={rank?.image_file}
+                  backImageFile={rank?.back_image_file}
                   achievedAt={membership?.rank_achieved_at}
                   expiresAt={membership?.rank_expires_at}
                 />

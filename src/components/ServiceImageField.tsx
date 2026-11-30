@@ -9,6 +9,7 @@ interface Props {
   value?: string | string[] | null
   onChange?: (value: string | string[] | null) => void
   multiple?: boolean
+  allowReplace?: boolean
 }
 
 /** responseData của POST /files: object file phẳng — { id, file_name, path, content_type, size_bytes, created_at, created_by }. */
@@ -31,7 +32,7 @@ interface GalleryFile {
 
 /** Trường chọn ảnh tương thích AntD Form (value/onChange): upload qua /files HOẶC chọn lại ảnh đã tải
  *  lên từ thư viện (GET /files), lưu file_id, preview Image, xóa từng ảnh. */
-export default function ServiceImageField({ value, onChange, multiple = false }: Props) {
+export default function ServiceImageField({ value, onChange, multiple = false, allowReplace = false }: Props) {
   const [uploading, setUploading] = useState(false)
   const uploadMutation = usePostFilesAdmin()
   const urlMap = useFileUrlMap()
@@ -45,7 +46,7 @@ export default function ServiceImageField({ value, onChange, multiple = false }:
   const galleryQuery = useGetFilesAdmin({ query: { enabled: pickerOpen } })
   const galleryFiles = (pickData<GalleryFile[]>(galleryQuery.data as never) ?? (galleryQuery.data as unknown as GalleryFile[])) as GalleryFile[]
   const imageFiles = useMemo(
-    () => galleryFiles.filter((file) => file.content_type?.startsWith('image/')),
+    () => (galleryFiles ?? []).filter((file) => file.content_type?.startsWith('image/')),
     [galleryFiles],
   )
   const visibleImages = useMemo(() => {
@@ -174,7 +175,7 @@ export default function ServiceImageField({ value, onChange, multiple = false }:
           </Space>
         ))}
       </Space>
-      {(multiple || fileIds.length === 0) && (
+      {(multiple || allowReplace || fileIds.length === 0) && (
         <Space wrap>
           <Upload
             accept="image/*"

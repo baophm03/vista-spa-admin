@@ -25,8 +25,13 @@ export type PutCardRanksIdAdminBody = {
    */
   color?: string | null;
   /**
-   * Ảnh thiết kế thẻ hạng (upload qua POST /files/admin); NULL = render card màu.
+   * Ảnh mặt trước của thẻ hạng.
    * @nullable
    */
   image_file_id?: string | null;
+  /**
+   * Ảnh mặt sau của thẻ hạng.
+   * @nullable
+   */
+  back_image_file_id?: string | null;
 };
