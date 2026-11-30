@@ -1,22 +1,54 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Col, DatePicker, Divider, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Tooltip, Typography, message } from 'antd'
-import { CalendarOutlined, DeleteOutlined, DollarOutlined, EditOutlined, PrinterOutlined } from '@ant-design/icons'
+import { CalendarOutlined, DeleteOutlined, DollarOutlined, DownOutlined, EditOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { errorMessage, pickData } from '@/api/helpers'
 import { customInstance } from '@/api/mutator/custom-instance'
 import CustomFieldFormItems, { normalizeCustomFieldValues, type CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
 import { deleteSessionsIdAdmin, getTreatmentCustomersIdSessionsAdmin, getSessionsIdPhotosAdmin, putSessionsIdAdmin, putSessionsIdCompleteAdmin, putSessionsIdDoneAdmin, putSessionsIdStartAdmin } from '@/api/endpoints/treatment-sessions'
 import { getTreatmentCustomersIdAvailableSlotsAdmin } from '@/api/endpoints/treatment-customers'
+import { getProductsAdmin } from '@/api/endpoints/products'
 import { useBrandDateTime } from '@/themeRuntime'
 import useSessionStatusConfig from '@/hooks/useSessionStatusConfig'
 import { useAbility } from '@casl/react'
-import type { Slot, SessionRow } from './constants'
-import { sessionScheduledTimestamp } from './constants'
+import type { Slot, SessionRow, SessionProductRow } from './constants'
+import { SESSION_PRODUCT_TYPE_OPTIONS, sessionScheduledTimestamp } from './constants'
 import { customFieldValueText } from './constants'
+import type { ProductRow } from '@/pages/Products/components/constants'
 import type { SessionPhoto } from '@/api/models/sessionPhoto'
 import SessionPhotos from './SessionPhotos'
 import { CellVal, SubHead, TRow } from './shared'
 import { DetailChip, DetailEmpty, DetailLoading } from '@/components/base/DetailModal'
+
+type ProductOption = { value: string; label: string }
+
+/** Danh sách sản phẩm đang hoạt động để chọn làm "Sản phẩm đi kèm" buổi */
+async function loadActiveProducts() {
+  const products: ProductRow[] = []
+  const limit = 100
+  for (let page = 1; ; page++) {
+    const response = await getProductsAdmin({ page, limit, is_active: true } as Parameters<typeof getProductsAdmin>[0])
+    const batch = pickData<ProductRow[]>(response) ?? []
+    products.push(...batch)
+    const total = (response as { meta?: { total?: number } }).meta?.total
+    if (batch.length < limit || (total !== undefined && products.length >= total)) return products
+  }
+}
+
+const productLabel = (product?: { name?: string; sku?: string | null } | null) =>
+  product?.sku ? `${product.name ?? '—'} (${product.sku})` : product?.name ?? '—'
+
+/** Chuẩn hoá danh sách sản phẩm đi kèm để gửi BE / so sánh thay đổi */
+const normalizeSessionProducts = (items?: Partial<SessionProductRow>[] | null) =>
+  (items ?? [])
+    .filter((item) => !!item?.product_id)
+    .map((item) => ({
+      product_id: String(item.product_id),
+      type: item.type ?? 'GIFT',
+      quantity: Number(item.quantity ?? 1),
+      note: item.note?.trim() || null,
+    }))
+
 /** Timeline các buổi điều trị của 1 lượt — hiển thị trong modal chi tiết */
 export default function SessionTimeline({
   ctId,
@@ -79,6 +111,27 @@ export default function SessionTimeline({
   const maxSessionValue = Math.max(0, Number(treatmentTotalAmount) || 0)
   const selectedSessionTime = Form.useWatch('scheduled_time', editForm)
   const selectedSessionDate = Form.useWatch('scheduled_date', editForm)
+  /** Thẻ buổi mặc định thu gọn; bấm header để mở rộng */
+  const [expandedSessions, setExpandedSessions] = useState<Record<string, boolean>>({})
+  const toggleSession = (id: string) => setExpandedSessions((current) => ({ ...current, [id]: !current[id] }))
+  const [productOptions, setProductOptions] = useState<ProductOption[]>([])
+  const [productOptionsLoading, setProductOptionsLoading] = useState(false)
+  const productOptionsLoaded = useRef(false)
+
+  const ensureProductOptions = useCallback(async () => {
+    if (productOptionsLoaded.current) return
+    productOptionsLoaded.current = true
+    setProductOptionsLoading(true)
+    try {
+      const rows = await loadActiveProducts()
+      setProductOptions(rows.filter((product) => product.id).map((product) => ({ value: String(product.id), label: productLabel(product) })))
+    } catch (err) {
+      productOptionsLoaded.current = false
+      message.warning(errorMessage(err))
+    } finally {
+      setProductOptionsLoading(false)
+    }
+  }, [])
 
   const loadSessionSlots = useCallback(async (session: SessionRow, date: Dayjs) => {
     const sequence = ++sessionSlotSequence.current
@@ -132,11 +185,13 @@ export default function SessionTimeline({
       products_used: s.products_used,
       result: s.result,
       custom_fields: s.custom_fields ?? {},
+      session_products: normalizeSessionProducts(s.session_products).map((item) => ({ ...item, note: item.note ?? undefined })),
     })
+    if (s.status !== 'scheduled') void ensureProductOptions()
     if (!s.appointment_id && s.status === 'scheduled' && scheduledParts) {
       void loadSessionSlots(s, dayjs(scheduledParts.date))
     }
-  }, [editForm, getDateTimeParts, loadSessionSlots])
+  }, [editForm, ensureProductOptions, getDateTimeParts, loadSessionSlots])
 
   const staffName = (id?: string) => staffOptions.find((o) => o.value === id)?.label
 
@@ -156,6 +211,7 @@ export default function SessionTimeline({
       const focusId = focusSessionIdRef.current
       const sessionToEdit = focusId ? rows.find((session) => session.id === focusId) : undefined
       if (sessionToEdit) {
+        setExpandedSessions((current) => ({ ...current, [sessionToEdit.id]: true }))
         openEdit(sessionToEdit)
         onFocusSessionHandledRef.current?.()
       }
@@ -187,6 +243,7 @@ export default function SessionTimeline({
     hasLoadedSessions.current = false
     setSessions([])
     setPhotos({})
+    setExpandedSessions({})
     setEditOpen(null)
     setSessionSlots([])
     setLoading(true)
@@ -234,7 +291,13 @@ export default function SessionTimeline({
 
   const submitEdit = async () => {
     const values = await editForm.validateFields()
-    const { scheduled_date, scheduled_time, staff_id, ...sessionValues } = values
+    const { scheduled_date, scheduled_time, staff_id, session_products, ...sessionValues } = values
+    const productItems = normalizeSessionProducts(session_products)
+    const productKeys = productItems.map((item) => `${item.product_id}:${item.type}`)
+    if (new Set(productKeys).size !== productKeys.length) {
+      message.error('Sản phẩm đi kèm bị trùng — mỗi sản phẩm chỉ chọn 1 lần cho mỗi loại bán kèm/tặng kèm')
+      return
+    }
     const hasAnyScheduleValue = !!scheduled_date || !!scheduled_time || !!staff_id
     if (
       canManageSessionSchedule &&
@@ -305,6 +368,9 @@ export default function SessionTimeline({
         custom_fields: normalizeCustomFieldValues(customFieldDefinitions, sessionValues.custom_fields ?? {}, editOpen?.custom_fields ?? {}),
         ...(canManageSessionSchedule ? scheduleValues : {}),
       } as never)
+      if (!isScheduledSession && JSON.stringify(productItems) !== JSON.stringify(normalizeSessionProducts(editOpen?.session_products))) {
+        await customInstance({ url: `/sessions/${editOpen!.id}/products/admin`, method: 'PUT', data: { items: productItems } })
+      }
       message.success('Đã cập nhật buổi')
       setEditOpen(null)
       await load()
@@ -336,6 +402,16 @@ export default function SessionTimeline({
     return scheduledAt.isValid() && scheduledAt.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD') && !scheduledAt.isAfter(dayjs())
   }
 
+  /** Sản phẩm đi kèm ghi khi buổi đang làm / đã làm — buổi chưa bắt đầu hoặc bị chặn tuần tự thì khóa */
+  const sessionProductsLocked = !editOpen || editOpen.status === 'scheduled' || sequenceBlocked(editOpen)
+  // Giữ được sản phẩm đã gắn trước đó dù hiện đã ngừng hoạt động
+  const sessionProductOptions = [
+    ...productOptions,
+    ...(editOpen?.session_products ?? [])
+      .filter((item, index, items) => !productOptions.some((option) => option.value === item.product_id) && items.findIndex((other) => other.product_id === item.product_id) === index)
+      .map((item) => ({ value: item.product_id, label: item.product?.is_active === false ? `${productLabel(item.product)} — ngừng hoạt động` : productLabel(item.product) })),
+  ]
+
   return (
     <>
       {/* Mỗi buổi = 1 bảng liền mạch: header tint + dòng subheader pha + dòng dữ liệu */}
@@ -344,13 +420,28 @@ export default function SessionTimeline({
           const st = sessionStatusConfig[s.status as keyof typeof sessionStatusConfig] ?? { label: s.status ?? '—', color: '#BFBFBF' }
           // Ảnh quá trình = kind 'process' + ảnh cũ chưa phân loại
           const midPhotos = (photos[s.id] ?? []).filter((p) => p.kind === 'process' || !p.kind)
+          const expanded = !!expandedSessions[s.id]
+          const productCount = s.session_products?.length ?? 0
           return (
-            <div key={s.id} className="dm-card dm-session">
-              {/* Header thẻ buổi */}
-              <div className="dm-session-head">
+            <div key={s.id} className={`dm-card dm-session${expanded ? '' : ' dm-session-collapsed'}`}>
+              {/* Header thẻ buổi — bấm để thu gọn / mở rộng */}
+              <div
+                className="dm-session-head dm-session-toggle"
+                role="button"
+                tabIndex={0}
+                aria-expanded={expanded}
+                onClick={() => toggleSession(s.id)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+                  event.preventDefault()
+                  toggleSession(s.id)
+                }}
+              >
+                <DownOutlined className="dm-session-caret" rotate={expanded ? 0 : -90} />
                 <div className="dm-session-no" style={{ background: `${st.color}14`, color: st.color }}>
                   {String(s.session_no).padStart(2, '0')}
                 </div>
+                <div className="min-w-0 flex-1">
                 <Space size={8} align="center" wrap>
                   <span className="dm-session-title">
                     {s.scheduled_at
@@ -372,8 +463,18 @@ export default function SessionTimeline({
                   {!!s.is_warranty && <DetailChip tone="pending">Bảo hành</DetailChip>}
                   {!!s.service?.title && <DetailChip>{s.service.title}</DetailChip>}
                 </Space>
+                {/* Thu gọn: KTV + số sản phẩm nằm dòng dưới ngày giờ để nút hành động giữ cùng hàng */}
+                {!expanded && (s.staff_id || productCount > 0) && (
+                  <div className="dm-value-sub mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {s.staff_id && <span>KTV: {staffName(s.staff_id) ?? '—'}</span>}
+                    {s.staff_id && productCount > 0 && <span aria-hidden="true">·</span>}
+                    {productCount > 0 && <span>{productCount} sản phẩm đi kèm</span>}
+                  </div>
+                )}
+                </div>
                 {(ctStatus === 'ACTIVE' || s.is_warranty) && (
-                    <Space size={6} wrap className="ml-auto">
+                    // Chặn click nút hành động (kể cả popup portal) làm bật/tắt thẻ
+                    <Space size={6} wrap className="ml-auto" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                       {canStartSession && s.status === 'scheduled' && !s.is_warranty && (
                         <Tooltip title={!s.staff_id
                           ? 'Buổi chưa có KTV phụ trách — gán KTV trước khi bắt đầu'
@@ -429,6 +530,7 @@ export default function SessionTimeline({
               </div>
 
               {/* Thân bảng — các dòng thông tin */}
+              {expanded && <>
               <TRow label="KTV">
                 {s.staff_id ? <span>{staffName(s.staff_id)}</span> : <CellVal v={null} />}
               </TRow>
@@ -498,6 +600,18 @@ export default function SessionTimeline({
                   onChanged={load}
                 />
               </TRow>
+
+              <SubHead>Sản phẩm đi kèm</SubHead>
+              {productCount ? s.session_products!.map((item) => (
+                <TRow key={item.id ?? `${item.product_id}:${item.type}`} label={SESSION_PRODUCT_TYPE_OPTIONS.find((option) => option.value === item.type)?.label ?? item.type}>
+                  <span className="font-medium">{productLabel(item.product)}</span>
+                  <span className="dm-value-sub"> × {item.quantity}</span>
+                  {item.note && <div className="dm-value-sub whitespace-pre-line">{item.note}</div>}
+                </TRow>
+              )) : (
+                <TRow label="Sản phẩm"><CellVal v={null} /></TRow>
+              )}
+              </>}
             </div>
           )
         })}
@@ -660,6 +774,53 @@ export default function SessionTimeline({
           </Divider>
           <Form.Item name="result" label="Kết quả">
             <Input.TextArea rows={2} placeholder="VD: da sáng hơn, khách hài lòng..." disabled={editOpen?.status === 'scheduled' || (!!editOpen && sequenceBlocked(editOpen))} />
+          </Form.Item>
+          <Form.Item label="Sản phẩm đi kèm" tooltip="Sản phẩm bán kèm hoặc tặng kèm để khách mang về dùng tại nhà">
+            <Form.List name="session_products">
+              {(fields, { add, remove }) => (
+                <div className="grid gap-2">
+                  {fields.map(({ key, name }) => (
+                    <div key={key} className="rounded-lg border border-[#EEF0F2] p-2.5">
+                      <Row gutter={8}>
+                        <Col span={24}>
+                          <Form.Item name={[name, 'product_id']} rules={[{ required: true, message: 'Chọn sản phẩm' }]} className="mb-2!">
+                            <Select
+                              showSearch
+                              optionFilterProp="label"
+                              placeholder="Chọn sản phẩm"
+                              loading={productOptionsLoading}
+                              options={sessionProductOptions}
+                              disabled={sessionProductsLocked}
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col span={11}>
+                          <Form.Item name={[name, 'type']} className="mb-2!">
+                            <Select options={SESSION_PRODUCT_TYPE_OPTIONS} disabled={sessionProductsLocked} />
+                          </Form.Item>
+                        </Col>
+                        <Col span={10}>
+                          <Form.Item name={[name, 'quantity']} rules={[{ required: true, type: 'integer', min: 1, message: 'Số lượng tối thiểu 1' }]} className="mb-2!">
+                            <InputNumber min={1} precision={0} prefix="SL" className="w-full!" disabled={sessionProductsLocked} />
+                          </Form.Item>
+                        </Col>
+                        <Col span={3}>
+                          <Button danger icon={<DeleteOutlined />} aria-label="Xóa sản phẩm đi kèm" onClick={() => remove(name)} disabled={sessionProductsLocked} />
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name={[name, 'note']} className="mb-0!">
+                            <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={2000} placeholder="Ghi chú: cách dùng, liều lượng..." disabled={sessionProductsLocked} />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    </div>
+                  ))}
+                  <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ type: 'GIFT', quantity: 1 })} disabled={sessionProductsLocked}>
+                    Thêm sản phẩm đi kèm
+                  </Button>
+                </div>
+              )}
+            </Form.List>
           </Form.Item>
           <Divider plain className="mb-3.5! mt-1! tracking-[1px] text-[11px] text-[#A9ADB2]!">
             TRƯỜNG TÙY CHỈNH

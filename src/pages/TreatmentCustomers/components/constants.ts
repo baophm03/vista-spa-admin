@@ -61,6 +61,25 @@ export interface SessionRow {
   paid_at?: string
   is_warranty?: boolean
   custom_fields?: Record<string, unknown>
+  session_products?: SessionProductRow[]
+}
+
+/** SOLD = bán kèm, GIFT = tặng kèm */
+export type SessionProductType = 'SOLD' | 'GIFT'
+
+export const SESSION_PRODUCT_TYPE_OPTIONS: { value: SessionProductType; label: string }[] = [
+  { value: 'GIFT', label: 'Tặng kèm' },
+  { value: 'SOLD', label: 'Bán kèm' },
+]
+
+/** Sản phẩm đi kèm buổi — bảng trung gian treatment_session_product (buổi N-N sản phẩm) */
+export interface SessionProductRow {
+  id?: string
+  product_id: string
+  type: SessionProductType
+  quantity: number
+  note?: string | null
+  product?: { id?: string; name?: string; sku?: string | null; price?: number | null; is_active?: boolean; is_deleted?: boolean } | null
 }
 
 export interface TreatmentAdjustmentRow {
