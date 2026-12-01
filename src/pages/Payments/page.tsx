@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, DatePicker, Form, Input, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd'
-import { EyeOutlined, PrinterOutlined, StopOutlined } from '@ant-design/icons'
+import { PrinterOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import PageTitle from '@/components/base/PageTitle'
 import RowActionsMenu from '@/components/base/RowActionsMenu'
@@ -304,7 +304,6 @@ export default function Payments() {
       render: (_: unknown, row: LedgerRow) => (
         <RowActionsMenu
           items={[
-            { key: 'detail', icon: <EyeOutlined />, label: 'Xem chi tiết' },
             ...(canPrintRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printMutation.isPending }] : []),
             ...(canPrintAcademyRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printAcademyMutation.isPending }] : []),
             ...(canPrintOrderRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printOrderMutation.isPending }] : []),
@@ -312,7 +311,6 @@ export default function Payments() {
           ]}
           onSelect={(key) => {
             if (key === 'print') (tab === 'academy' ? printAcademyInvoice : tab === 'order' ? printOrderInvoice : printInvoice)(row)
-            if (key === 'detail') setDetailRow(row)
             if (key === 'void') openVoidDialog(row)
           }}
         />
@@ -392,7 +390,10 @@ export default function Payments() {
             loading={paymentsQuery.isLoading}
             dataSource={rows}
             columns={columns}
-            onRow={(row) => ({ style: row.voided_at ? { opacity: 0.55 } : undefined })}
+            onRow={(row) => ({
+              style: { cursor: 'pointer', opacity: row.voided_at ? 0.55 : undefined },
+              onClick: () => setDetailRow(row),
+            })}
             scroll={{ x: 1100 }}
             pagination={false}
             locale={{ emptyText: <TableEmpty description="Chưa có giao dịch thanh toán nào khớp điều kiện" /> }}
@@ -401,6 +402,7 @@ export default function Payments() {
             className="payment-history-cards"
             rows={rows}
             rowKey={(row) => row.id}
+            onCardClick={setDetailRow}
             loading={paymentsQuery.isLoading}
             emptyText={hasFilters ? 'Không có kết quả' : 'Chưa có giao dịch thanh toán'}
             emptyDescription={hasFilters ? 'Thử đổi từ khóa hoặc bộ lọc' : undefined}
@@ -432,10 +434,8 @@ export default function Payments() {
                     <MobileCardRow label="Thu ngân" value={cashierLabel(row)} />
                     {row.note && <MobileCardRow label="Ghi chú" value={row.note} />}
                   </div>
+                  {(canPrintRow(row) || canPrintAcademyRow(row) || canPrintOrderRow(row) || canVoidRow(row)) && (
                   <div className="mobile-card-actions">
-                    <Button type="text" icon={<EyeOutlined />} onClick={() => setDetailRow(row)}>
-                      Xem chi tiết
-                    </Button>
                       {canPrintRow(row) && (
                         <Button type="text" icon={<PrinterOutlined />} disabled={printMutation.isPending} onClick={() => printInvoice(row)}>
                           In phiếu
@@ -453,6 +453,7 @@ export default function Payments() {
                       )}
                       {canVoidRow(row) && renderVoidButton(row, true)}
                   </div>
+                  )}
                 </div>
               )
             }}

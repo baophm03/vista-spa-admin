@@ -348,7 +348,7 @@ export function buildRegistrationInvoiceHtml(input: RegistrationInvoiceInput): s
 	</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
 	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
 	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
@@ -417,7 +417,7 @@ export function buildAcademyPaymentInvoiceHtml(input: AcademyPaymentInvoiceInput
 	</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
 	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
 	<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
@@ -495,7 +495,7 @@ export function buildOrderInvoiceHtml(input: OrderInvoiceInput): string {
 	<tbody>${itemRows || '<tr><td>—</td><td colspan="4">Đơn hàng chưa có sản phẩm</td></tr>'}</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
 	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
 	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
