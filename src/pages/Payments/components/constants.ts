@@ -34,5 +34,24 @@ export interface LedgerRow extends PaymentLog {
     service?: { title?: string }
     user?: { full_name?: string; phone?: string }
   } | null
+  /** Trường phẳng từ listPayments nguồn đơn hàng / khóa học */
+  source?: string
+  customer_full_name?: string | null
+  customer_phone?: string | null
+  order_code?: string | null
+  order_id?: string | null
+  package_name?: string | null
+  final_amount?: number | string | null
+  subtotal_amount?: number | string | null
+  total_amount?: number | string | null
+  course_name?: string | null
+  refunded_at?: string | null
+  /** Snapshot phiếu in của nguồn khóa học (academy_payment) */
+  member_rank_name?: string | null
+  tuition_before_discount?: number | string | null
+  discount_amount?: number | string | null
+  final_tuition?: number | string | null
+  paid_total?: number | string | null
+  debt_amount?: number | string | null
 }
 
