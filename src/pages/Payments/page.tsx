@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, DatePicker, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import { PrinterOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import PageTitle from '@/components/base/PageTitle'
@@ -17,22 +17,19 @@ import { useGetConfig } from '@/api/endpoints/config'
 import { useGetUsersAdmin } from '@/api/endpoints/users'
 import { objectKeySrc } from '@/hooks/useFileUrl'
 import { useBrandRuntime } from '@/themeRuntime'
-import { buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
+import { customInstance } from '@/api/mutator/custom-instance'
+import { getProductOrdersIdAdmin } from '@/api/endpoints/product-orders'
+import { buildAcademyPaymentInvoiceHtml, buildOrderInvoiceHtml, buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
 import { useAbility } from '@casl/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import PaymentVoidModal from './components/PaymentVoidModal'
+import AcademyPaymentDetailModal from './components/AcademyPaymentDetailModal'
 import {
   PAY_METHOD,
   type LedgerRow,
 } from './components/constants'
 import './payments.css'
 
-const customerOf = (row: LedgerRow) => row.customer_treatment?.user || row.appointment?.user
-const packageLabel = (row: LedgerRow) => {
-  const snapshot = row.customer_treatment?.package_snapshot
-  if (snapshot?.name) return snapshot.package_type?.code === 'SINGLE_SESSION' ? `Dịch vụ lẻ: ${snapshot.name}` : snapshot.name
-  return row.appointment?.service?.title || '—'
-}
 const paidAtLabel = (value?: LedgerRow['paid_at']) => value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—'
 const amountLabel = (value: number) => `${Number(value).toLocaleString('vi-VN')} ₫`
 const methodLabel = (value: string) => PAY_METHOD[value] || value || '—'
@@ -43,8 +40,11 @@ interface PaymentFilters {
   dates?: [Dayjs | null, Dayjs | null] | null
 }
 
-/** PM-03 — Lịch sử thanh toán toàn hệ thống + PM-04 hủy giao dịch (Admin). */
+type PaymentSource = 'treatment' | 'single' | 'order' | 'academy'
+
+/** PM-03 — Lịch sử thanh toán toàn hệ thống + PM-04 hủy giao dịch (Admin). 4 nguồn: liệu trình KH, dịch vụ lẻ KH, đơn hàng, khóa học. */
 export default function Payments() {
+  const [tab, setTab] = useState<PaymentSource>('treatment')
   const [page, setPage] = useState(1)
   const [limit] = useState(10)
   const [branchFilter, setBranchFilter] = useState<string>()
@@ -56,6 +56,7 @@ export default function Payments() {
   const [filterForm] = Form.useForm<PaymentFilters>()
   const [voidRow, setVoidRow] = useState<LedgerRow | null>(null)
   const [voidForm] = Form.useForm()
+  const [detailRow, setDetailRow] = useState<LedgerRow | null>(null)
 
   const applySearch = (value: string) => {
     setSearchInput(value)
@@ -74,6 +75,7 @@ export default function Payments() {
   const params = {
     page,
     limit,
+    source: tab,
     ...(branchFilter ? { branch_id: branchFilter } : {}),
     ...(staffFilter ? { entered_by: staffFilter } : {}),
     ...(customerSearch ? { q: customerSearch } : {}),
@@ -82,7 +84,7 @@ export default function Payments() {
   }
 
   const paymentsQuery = useGetPaymentsAdmin(params as unknown as Parameters<typeof useGetPaymentsAdmin>[0])
-  const branchesQuery = useGetBranchesAdmin()
+  const branchesQuery = useGetBranchesAdmin({ status: 'all' })
   const staffQuery = useGetUsersAdmin({ currentPage: 1, pageSize: 100, has_role: true } as never)
   const voidMutation = usePostPaymentsIdVoidAdmin()
   const printMutation = useMutation({
@@ -105,6 +107,55 @@ export default function Payments() {
       printMutation.mutate(row.customer_treatment_id)
     }
   }
+  const canPrintAcademy = invoiceEnabled && ability.can('READ', 'PAYMENT')
+  const canPrintAcademyRow = (row: LedgerRow) => tab === 'academy' && canPrintAcademy && !row.voided_at
+  const printAcademyMutation = useMutation({
+    mutationFn: async (row: LedgerRow) => {
+      const invoiceBranches = await getBranches()
+      if (!invoiceBranches.responseData) throw new Error('Không tải được danh sách cơ sở để in phiếu')
+      return buildAcademyPaymentInvoiceHtml({
+        payment: row,
+        branches: invoiceBranches.responseData,
+        brandName: brand.name,
+        logoUrl: objectKeySrc(brand.logoUrl),
+      })
+    },
+    onSuccess: (html) => printHtml(html),
+    onError: (err) => message.error(errorMessage(err, 'Không in được phiếu')),
+  })
+  const printAcademyInvoice = (row: LedgerRow) => {
+    if (canPrintAcademyRow(row) && !printAcademyMutation.isPending) printAcademyMutation.mutate(row)
+  }
+  const canPrintOrderRow = (row: LedgerRow) => tab === 'order' && canPrintAcademy && !!row.order_id && !row.refunded_at
+  const printOrderMutation = useMutation({
+    mutationFn: async (row: LedgerRow) => {
+      const [detail, invoiceBranches] = await Promise.all([getProductOrdersIdAdmin(row.order_id as string), getBranches()])
+      if (!detail.responseData) throw new Error('Không tìm thấy đơn hàng để in phiếu')
+      if (!invoiceBranches.responseData) throw new Error('Không tải được danh sách cơ sở để in phiếu')
+      const order = detail.responseData as unknown as Record<string, unknown>
+      return buildOrderInvoiceHtml({
+        order: {
+          ...order,
+          status: 'COMPLETED',
+          paid_amount: Number(row.paid_total) || 0,
+          user: { membership: { card_rank: { name: row.member_rank_name ?? null } } },
+        } as never,
+        branches: invoiceBranches.responseData,
+        brandName: brand.name,
+        logoUrl: objectKeySrc(brand.logoUrl),
+      })
+    },
+    onSuccess: (html) => printHtml(html),
+    onError: (err) => message.error(errorMessage(err, 'Không in được phiếu')),
+  })
+  const printOrderInvoice = (row: LedgerRow) => {
+    if (canPrintOrderRow(row) && !printOrderMutation.isPending) printOrderMutation.mutate(row)
+  }
+  const academyVoidMutation = useMutation({
+    mutationFn: ({ id, void_reason, source }: { id: string; void_reason: string; source: 'academy' | 'order' }) =>
+      customInstance({ url: source === 'order' ? `/product-orders/payments/${id}/void/admin` : `/academy/payments/${id}/void/admin`, method: 'POST', data: { void_reason } }),
+  })
+  const canVoidRow = (row: LedgerRow) => canVoid && !row.voided_at && !row.refunded_at
 
   const raw = pickData<LedgerRow[] | { rows?: LedgerRow[] }>(paymentsQuery.data)
   const rows = (Array.isArray(raw) ? raw : raw?.rows ?? []) as LedgerRow[]
@@ -131,7 +182,8 @@ export default function Payments() {
     if (!voidRow) return
     const values = await voidForm.validateFields()
     try {
-      await voidMutation.mutateAsync({ id: voidRow.id, data: { void_reason: values.void_reason } })
+      if (tab === 'academy' || tab === 'order') await academyVoidMutation.mutateAsync({ id: voidRow.id, void_reason: values.void_reason, source: tab })
+      else await voidMutation.mutateAsync({ id: voidRow.id, data: { void_reason: values.void_reason } })
       message.success('Đã hủy giao dịch thanh toán')
       setVoidRow(null)
       refresh()
@@ -163,6 +215,18 @@ export default function Payments() {
     setPage(1)
     setFiltersOpen(false)
   }
+  // Nguồn đơn hàng/khóa học trả trường phẳng thay vì quan hệ customer_treatment
+  const rowCustomer = (row: LedgerRow) => {
+    return row.customer_full_name ? { full_name: row.customer_full_name, phone: row.customer_phone ?? undefined } : null
+  }
+  const itemLabel = (row: LedgerRow) => {
+    if (tab === 'order') return row.order_code ? `Đơn hàng ${row.order_code}` : '—'
+    if (tab === 'academy') return row.course_name || '—'
+    return row.package_name || '—'
+  }
+  const customerTitle = tab === 'academy' ? 'Học viên' : 'Khách hàng'
+  const itemTitle = tab === 'order' ? 'Đơn hàng' : tab === 'academy' ? 'Khóa học' : 'Gói / dịch vụ'
+
   const columns = [
     {
       key: 'paid_at',
@@ -173,9 +237,10 @@ export default function Payments() {
     },
     {
       key: 'customer',
-      title: 'Khách hàng',
+      title: customerTitle,
+      width: 160,
       render: (_: unknown, row: LedgerRow) => {
-        const customer = customerOf(row)
+        const customer = rowCustomer(row)
         if (!customer) return '—'
         return (
           <Space direction="vertical" size={0}>
@@ -189,22 +254,29 @@ export default function Payments() {
     },
     {
       key: 'package',
-      title: 'Gói / dịch vụ',
-      render: (_: unknown, row: LedgerRow) => packageLabel(row),
+      title: itemTitle,
+      width: 240,
+      render: (_: unknown, row: LedgerRow) => (
+        <Space size={6}>
+          {itemLabel(row)}
+          {row.voided_at && <Tag color="red">Đã hủy giao dịch</Tag>}
+          {row.refunded_at && <Tag color="orange">Đã hoàn tiền</Tag>}
+        </Space>
+      ),
     },
     {
       key: 'branch',
       title: 'Cơ sở',
-      width: 120,
+      width: 150,
       render: (_: unknown, row: LedgerRow) => branchLabel(row),
     },
     {
       key: 'amount',
       title: 'Số tiền',
       dataIndex: 'amount',
-      width: 110,
-      render: (v: number) => (
-        <span style={{ fontWeight: 600, color: 'var(--brand-primary, #1890ff)' }}>
+      width: 150,
+      render: (v: number, row: LedgerRow) => (
+        <span style={{ fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--brand-primary, #1890ff)', textDecoration: row.voided_at ? 'line-through' : undefined }}>
           {amountLabel(v)}
         </span>
       ),
@@ -213,14 +285,14 @@ export default function Payments() {
       key: 'method',
       title: 'Phương thức',
       dataIndex: 'method',
-      width: 120,
+      width: 140,
       render: methodLabel,
     },
     {
       key: 'entered_by',
       title: 'Thu ngân',
       dataIndex: 'entered_by',
-      width: 130,
+      width: 150,
       render: (_: unknown, row: LedgerRow) => cashierLabel(row),
     },
     {
@@ -233,10 +305,12 @@ export default function Payments() {
         <RowActionsMenu
           items={[
             ...(canPrintRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printMutation.isPending }] : []),
-            ...(canVoid && !row.voided_at ? [{ key: 'void', icon: <StopOutlined />, label: 'Hủy giao dịch', danger: true }] : []),
+            ...(canPrintAcademyRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printAcademyMutation.isPending }] : []),
+            ...(canPrintOrderRow(row) ? [{ key: 'print', icon: <PrinterOutlined />, label: 'In phiếu', disabled: printOrderMutation.isPending }] : []),
+            ...(canVoidRow(row) ? [{ key: 'void', icon: <StopOutlined />, label: 'Hủy giao dịch', danger: true }] : []),
           ]}
           onSelect={(key) => {
-            if (key === 'print') printInvoice(row)
+            if (key === 'print') (tab === 'academy' ? printAcademyInvoice : tab === 'order' ? printOrderInvoice : printInvoice)(row)
             if (key === 'void') openVoidDialog(row)
           }}
         />
@@ -249,6 +323,17 @@ export default function Payments() {
       <PageTitle className="mb-3!" subtitle="Lịch sử thu tiền thực tế trên toàn chuỗi">
         Lịch sử thanh toán
       </PageTitle>
+
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => { setTab(key as PaymentSource); setPage(1) }}
+        items={[
+          { key: 'treatment', label: 'Liệu trình KH' },
+          { key: 'single', label: 'Dịch vụ lẻ KH' },
+          { key: 'order', label: 'Đơn hàng' },
+          { key: 'academy', label: 'Khóa học' },
+        ]}
+      />
 
       <div className="payment-filters">
         <Input.Search
@@ -304,7 +389,11 @@ export default function Payments() {
             rowKey="id"
             loading={paymentsQuery.isLoading}
             dataSource={rows}
-            columns={columns.filter((column) => column.key !== 'actions' || canVoid || canPrint)}
+            columns={columns}
+            onRow={(row) => ({
+              style: { cursor: 'pointer', opacity: row.voided_at ? 0.55 : undefined },
+              onClick: () => setDetailRow(row),
+            })}
             scroll={{ x: 1100 }}
             pagination={false}
             locale={{ emptyText: <TableEmpty description="Chưa có giao dịch thanh toán nào khớp điều kiện" /> }}
@@ -313,13 +402,14 @@ export default function Payments() {
             className="payment-history-cards"
             rows={rows}
             rowKey={(row) => row.id}
+            onCardClick={setDetailRow}
             loading={paymentsQuery.isLoading}
             emptyText={hasFilters ? 'Không có kết quả' : 'Chưa có giao dịch thanh toán'}
             emptyDescription={hasFilters ? 'Thử đổi từ khóa hoặc bộ lọc' : undefined}
             renderCard={(row) => {
-              const customer = customerOf(row)
+              const customer = rowCustomer(row)
               return (
-                <>
+                <div className={row.voided_at ? 'payment-card-voided' : undefined}>
                   <div className="mobile-card-head payment-card-head">
                     <div className="min-w-0">
                       <div className="mobile-card-title">{customer?.full_name || '—'}</div>
@@ -327,9 +417,15 @@ export default function Payments() {
                     </div>
                     <strong className="payment-card-amount">{amountLabel(row.amount)}</strong>
                   </div>
+                  {(row.voided_at || row.refunded_at) && (
+                    <div className="payment-card-status">
+                      {row.voided_at && <Tag color="red">Đã hủy giao dịch</Tag>}
+                      {row.refunded_at && <Tag color="orange">Đã hoàn tiền</Tag>}
+                    </div>
+                  )}
                   <div className="payment-card-service">
-                    <span>Gói / dịch vụ</span>
-                    <strong>{packageLabel(row)}</strong>
+                    <span>{itemTitle}</span>
+                    <strong>{itemLabel(row)}</strong>
                   </div>
                   <div className="mobile-card-rows payment-card-details">
                     <MobileCardRow label="Thời gian" value={paidAtLabel(row.paid_at)} />
@@ -337,19 +433,28 @@ export default function Payments() {
                     <MobileCardRow label="Phương thức" value={methodLabel(row.method)} />
                     <MobileCardRow label="Thu ngân" value={cashierLabel(row)} />
                     {row.note && <MobileCardRow label="Ghi chú" value={row.note} />}
-                    {row.voided_at && <MobileCardRow label="Trạng thái" value={<Tag color="red">Đã hủy</Tag>} />}
                   </div>
-                  {(canPrintRow(row) || (canVoid && !row.voided_at)) && (
-                    <div className="mobile-card-actions">
+                  {(canPrintRow(row) || canPrintAcademyRow(row) || canPrintOrderRow(row) || canVoidRow(row)) && (
+                  <div className="mobile-card-actions">
                       {canPrintRow(row) && (
                         <Button type="text" icon={<PrinterOutlined />} disabled={printMutation.isPending} onClick={() => printInvoice(row)}>
                           In phiếu
                         </Button>
                       )}
-                      {canVoid && renderVoidButton(row, true)}
-                    </div>
+                      {canPrintAcademyRow(row) && (
+                        <Button type="text" icon={<PrinterOutlined />} disabled={printAcademyMutation.isPending} onClick={() => printAcademyInvoice(row)}>
+                          In phiếu
+                        </Button>
+                      )}
+                      {canPrintOrderRow(row) && (
+                        <Button type="text" icon={<PrinterOutlined />} disabled={printOrderMutation.isPending} onClick={() => printOrderInvoice(row)}>
+                          In phiếu
+                        </Button>
+                      )}
+                      {canVoidRow(row) && renderVoidButton(row, true)}
+                  </div>
                   )}
-                </>
+                </div>
               )
             }}
           />
@@ -357,6 +462,13 @@ export default function Payments() {
         </>
       )}
 
+      <AcademyPaymentDetailModal
+        row={detailRow}
+        branchName={detailRow ? branchLabel(detailRow) : '—'}
+        onClose={() => setDetailRow(null)}
+        onPrint={canPrintAcademy ? (detailRow?.source === 'order' ? printOrderInvoice : detailRow?.source === 'academy' ? printAcademyInvoice : undefined) : undefined}
+        printing={printAcademyMutation.isPending || printOrderMutation.isPending}
+      />
       <PaymentVoidModal
         open={!!voidRow}
         voidRow={voidRow}

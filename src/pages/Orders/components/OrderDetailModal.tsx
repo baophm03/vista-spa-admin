@@ -58,7 +58,7 @@ export default function OrderDetailModal({
   const payments = detail.payments ?? []
   const refundedPayments = payments.filter((payment) => payment.refunded_at)
   const wasRefunded = status === 'CANCELLED' && refundedPayments.length > 0
-  const canPay = isAdmin && status !== 'CANCELLED' && debt > 0
+  const canPay = isAdmin && status !== 'PENDING' && status !== 'CANCELLED' && debt > 0
   // Luồng "thu xong mới in": chỉ cho in lại phiếu khi đơn đã có tiền ghi nhận
   const canReprint = canPrint && paid > 0
   const actions = isAdmin ? NEXT_ACTIONS[status] ?? [] : []
