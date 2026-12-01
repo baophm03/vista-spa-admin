@@ -53,7 +53,7 @@ const BOOKING_SETTING_ROWS = [
 const MEMBER_SETTING_COLUMNS = [
   {
     label: 'Thông tin khách hàng',
-    settingKeys: ['customer_code.format', 'customer_code.regen_on_rank_up', 'customer.shared_across_branches'],
+    settingKeys: ['customer_code.format', 'customer_code.regen_on_rank_up'],
   },
   {
     label: 'Xếp hạng hội viên',

@@ -32,7 +32,6 @@ const DEFAULT_STATUS_COLORS: Record<string, string> = {
 const fieldHelp: Record<string, string> = {
   'customer_code.format': 'Định dạng dynamic: tiền tố + token {seq:N}, {yy}, {rank}; số thứ tự tự tăng toàn hệ thống.',
   'customer_code.regen_on_rank_up': 'Tự đổi mã khách khi khách lên hạng.',
-  'customer.shared_across_branches': 'Bật để các cơ sở cùng dùng một hồ sơ khách.',
   'rank.metric': 'Tính hạng theo tiền đã trả, giá trị gói hoặc lấy mức cao hơn.',
   'rank.period': 'Tính hạng theo năm, 12 tháng gần nhất hoặc toàn thời gian.',
   'rank.boundary': 'Khách cần đạt hay vượt mức chi tiêu để lên hạng.',

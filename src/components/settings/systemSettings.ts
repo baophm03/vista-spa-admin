@@ -33,7 +33,7 @@ export interface SystemSettingUpdate {
 }
 
 export const settingSections = [
-  { key: 'member', label: 'Hội viên & hạng thẻ', groups: ['rank', 'customer_code', 'customer'] },
+  { key: 'member', label: 'Hội viên & hạng thẻ', groups: ['rank', 'customer_code'] },
   { key: 'booking', label: 'Đặt lịch hẹn', groups: ['booking', 'reminder', 'job'] },
   { key: 'points', label: 'Tích & đổi điểm', groups: ['points'] },
   {
@@ -55,7 +55,6 @@ const labels: Record<string, string> = {
   'rank.metric': 'Cách tính hạng', 'rank.period': 'Kỳ xét hạng theo', 'rank.downgrade': 'Quy tắc giảm hạng',
   'rank.boundary': 'Điều kiện đạt ngưỡng', 'rank.near_percent': 'Phần trăm thông báo gần đạt hạng',
   'customer_code.format': 'Định dạng mã khách hàng', 'customer_code.regen_on_rank_up': 'Đổi mã khi khách lên hạng',
-  'customer.shared_across_branches': 'Dùng chung hồ sơ khách giữa các cơ sở',
   'booking.slot_minutes': 'Độ dài khung giờ (phút)', 'booking.horizon_days': 'Số ngày được đặt trước',
   'booking.min_cancel_hours': 'Số giờ tối thiểu để hủy lịch', 'booking.auto_approve': 'Tự động duyệt lịch hẹn',
   'booking.pending_expire_hours': 'Thời hạn giữ lịch chờ (giờ)',
@@ -70,10 +69,10 @@ const labels: Record<string, string> = {
   'discount.max_total_percent': 'Mức giảm tối đa cộng dồn (%)', 'status.labels': 'Nhãn trạng thái',
   'status.colors': 'Màu trạng thái', 'module.academy': 'Khóa học', 'module.content': 'Nội dung',
   'module.report': 'Báo cáo', 'module.lucky_wheel': 'Vòng quay may mắn', 'module.shop': 'Cửa hàng',
-  'module.shop_checkout': 'Thanh toán tại cửa hàng', 'module.invoice': 'Hóa đơn',
+  'module.invoice': 'Hóa đơn',
   'academy.levels': 'Cấp độ khóa học', 'academy.returning_discount_percent': 'Ưu đãi học viên cũ (%)',
   'job.birthday_time': 'Giờ gửi thông báo sinh nhật', 'zalo.enabled': 'Bật tích hợp Zalo',
-  'content.max_video_mb': 'Dung lượng video tối đa (MB)', 'content.notify_on_publish': 'Thông báo khi đăng nội dung',
+  'content.max_video_mb': 'Dung lượng video tối đa (MB)',
   'treatment.expiry_policy': 'Xử lý liệu trình hết hạn', 'session.required_fields': 'Trường bắt buộc của buổi điều trị',
   'lucky_wheel.max_spins_default': 'Số lượt quay mặc định tối đa',
 }
@@ -88,9 +87,7 @@ export function settingLabel(key: string) {
  * Kiểm tra lại (grep configService.get / useGetConfig) và xóa khỏi danh sách khi đã nối.
  */
 export const notYetFunctionalSettings: ReadonlySet<string> = new Set([
-  'customer.shared_across_branches',
   'academy.levels',
-  'content.notify_on_publish',
 ])
 
 export function sectionForGroup(group: string) {
