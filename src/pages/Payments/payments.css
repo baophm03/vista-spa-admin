@@ -76,15 +76,84 @@
   gap: 8px 12px;
 }
 
-.payment-card-details .mobile-card-row {
-  display: grid;
+.payment-history-cards .payment-card-details > div {
+  flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.payment-history-cards .payment-card-details > div > p:first-child {
+  width: auto;
+}
+
+.payment-history-cards .payment-card-details > div > p:last-child {
+  text-align: start;
 }
 
 .payment-history-cards .mobile-card-actions {
   margin-top: 10px;
   padding-top: 4px;
   border-top: 1px solid var(--brand-border-soft);
+}
+
+.payment-history-cards .mobile-card > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.payment-history-cards .mobile-card > div > .mobile-card-rows {
+  flex: 1;
+}
+
+.payment-card-voided {
+  opacity: 0.65;
+}
+
+.payment-card-voided .payment-card-amount {
+  text-decoration: line-through;
+}
+
+.payment-card-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px 0 10px;
+}
+
+.payment-card-status .ant-tag {
+  margin-inline-end: 0;
+}
+
+.payment-detail-descriptions .ant-descriptions-item-label {
+  width: 190px;
+}
+
+.payment-detail-descriptions .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .payment-detail-descriptions .ant-descriptions-item-label {
+    width: 120px;
+    padding-inline: 8px;
+  }
+
+  .payment-detail-descriptions .ant-descriptions-item-content {
+    padding-inline: 8px;
+  }
+
+  .payment-detail-modal .ant-modal-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .payment-detail-modal .ant-modal-footer .ant-btn {
+    width: 100%;
+    margin-inline-start: 0;
+  }
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {

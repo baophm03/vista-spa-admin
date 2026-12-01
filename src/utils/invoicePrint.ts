@@ -348,7 +348,7 @@ export function buildRegistrationInvoiceHtml(input: RegistrationInvoiceInput): s
 	</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
 	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
 	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
@@ -365,6 +365,75 @@ ${paymentQr(data.status !== 'CANCELLED')}
     branches: input.branches,
     brandName: input.brandName,
     date: data.created_at,
+    body,
+  })
+}
+
+interface AcademyPaymentInvoiceInput {
+  /** Dòng lịch sử thu tiền khóa học (snapshot lưu sẵn trong academy_payment) */
+  payment: {
+    branch_id?: string | null
+    customer_name?: string | null
+    member_rank_name?: string | null
+    course_name?: string | null
+    tuition_before_discount?: number | string | null
+    discount_amount?: number | string | null
+    final_tuition?: number | string | null
+    amount?: number | string | null
+    paid_total?: number | string | null
+    debt_amount?: number | string | null
+    paid_at?: string | null
+  }
+  branches: (InvoiceBranchInfo & { id?: string | null })[]
+  brandName: string
+  logoUrl: string | null
+}
+
+/** Phiếu in một lần thu tiền khóa học, dựng hoàn toàn từ snapshot trong academy_payment */
+export function buildAcademyPaymentInvoiceHtml(input: AcademyPaymentInvoiceInput): string {
+  const data = input.payment
+  const subtotal = Number(data.tuition_before_discount) || Number(data.final_tuition) || 0
+  const discount = Number(data.discount_amount) || 0
+  const total = Number(data.final_tuition) || 0
+  const paid = Number(data.paid_total) || 0
+  const remaining = Number(data.debt_amount) || 0
+  const num = (value: unknown) => (Number(value) || 0).toLocaleString('en-US')
+  const branch = input.branches.filter((item) => item.id && item.id === data.branch_id)
+
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((data.customer_name || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((data.member_rank_name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
+<table class="items">
+	<thead><tr><th>TT</th><th>Dịch vụ</th><th class="num">Đơn giá</th><th>SL</th><th class="num">Thành tiền</th></tr></thead>
+	<tbody>
+		<tr>
+			<td>1</td>
+			<td><b>Khóa học</b><div style="margin-top:2px;color:#555">${esc(data.course_name?.trim() || '—')}</div></td>
+			<td class="num">${num(subtotal)}</td>
+			<td style="text-align:center">1</td>
+			<td class="num">${num(subtotal)}</td>
+		</tr>
+	</tbody>
+</table>
+<table class="summary">
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
+	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
+	<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
+	<tr><td>Còn lại:</td><td class="num">${num(remaining)}</td></tr>
+	<tr><td>Tổng công nợ:</td><td class="num">${num(remaining)}</td></tr>
+</table>
+${paymentQr(true)}
+`
+
+  return renderInvoiceDocument({
+    pageTitle: `Hóa đơn bán hàng — ${data.customer_name || 'Khách hàng'}`,
+    logoUrl: input.logoUrl,
+    title: 'Hóa đơn bán hàng',
+    branches: branch.length ? branch : input.branches,
+    brandName: input.brandName,
+    date: data.paid_at,
     body,
   })
 }
@@ -426,7 +495,7 @@ export function buildOrderInvoiceHtml(input: OrderInvoiceInput): string {
 	<tbody>${itemRows || '<tr><td>—</td><td colspan="4">Đơn hàng chưa có sản phẩm</td></tr>'}</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${num(subtotal)}</td></tr>
 	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
 	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
