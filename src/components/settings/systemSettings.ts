@@ -90,7 +90,6 @@ export function settingLabel(key: string) {
 export const notYetFunctionalSettings: ReadonlySet<string> = new Set([
   'customer.shared_across_branches',
   'academy.levels',
-  'module.shop_checkout',
   'content.notify_on_publish',
 ])
 
