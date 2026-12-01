@@ -407,7 +407,7 @@ export default function Payments() {
             renderCard={(row) => {
               const customer = rowCustomer(row)
               return (
-                <>
+                <div className={row.voided_at ? 'payment-card-voided' : undefined}>
                   <div className="mobile-card-head payment-card-head">
                     <div className="min-w-0">
                       <div className="mobile-card-title">{customer?.full_name || '—'}</div>
@@ -415,6 +415,12 @@ export default function Payments() {
                     </div>
                     <strong className="payment-card-amount">{amountLabel(row.amount)}</strong>
                   </div>
+                  {(row.voided_at || row.refunded_at) && (
+                    <div className="payment-card-status">
+                      {row.voided_at && <Tag color="red">Đã hủy giao dịch</Tag>}
+                      {row.refunded_at && <Tag color="orange">Đã hoàn tiền</Tag>}
+                    </div>
+                  )}
                   <div className="payment-card-service">
                     <span>{itemTitle}</span>
                     <strong>{itemLabel(row)}</strong>
@@ -425,8 +431,6 @@ export default function Payments() {
                     <MobileCardRow label="Phương thức" value={methodLabel(row.method)} />
                     <MobileCardRow label="Thu ngân" value={cashierLabel(row)} />
                     {row.note && <MobileCardRow label="Ghi chú" value={row.note} />}
-                    {row.voided_at && <MobileCardRow label="Trạng thái" value={<Tag color="red">Đã hủy giao dịch</Tag>} />}
-                    {row.refunded_at && <MobileCardRow label="Trạng thái" value={<Tag color="orange">Đã hoàn tiền</Tag>} />}
                   </div>
                   <div className="mobile-card-actions">
                     <Button type="text" icon={<EyeOutlined />} onClick={() => setDetailRow(row)}>
@@ -449,7 +453,7 @@ export default function Payments() {
                       )}
                       {canVoidRow(row) && renderVoidButton(row, true)}
                   </div>
-                </>
+                </div>
               )
             }}
           />

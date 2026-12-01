@@ -27,6 +27,8 @@ export default function AcademyPaymentDetailModal({ row, branchName, onClose, on
       open={!!row}
       onCancel={onClose}
       destroyOnHidden
+      width="min(640px, calc(100vw - 24px))"
+      className="payment-detail-modal"
       footer={[
         onPrint && row && canPrint ? (
           <Button key="print" icon={<PrinterOutlined />} loading={printing} onClick={() => onPrint(row)}>
@@ -37,7 +39,7 @@ export default function AcademyPaymentDetailModal({ row, branchName, onClose, on
       ]}
     >
       {row && (
-        <Descriptions column={1} size="small" bordered labelStyle={{ width: 190 }}>
+        <Descriptions column={1} size="small" bordered className="payment-detail-descriptions">
           <Descriptions.Item label="Thời gian thu">{time(row.paid_at)}</Descriptions.Item>
           <Descriptions.Item label="Cơ sở">{branchName}</Descriptions.Item>
           <Descriptions.Item label={isOrder || isPackage ? 'Khách hàng' : 'Học viên'}>{row.customer_full_name || '—'}</Descriptions.Item>
