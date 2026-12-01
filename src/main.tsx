@@ -7,6 +7,7 @@ import { theme } from './theme'
 import { getPrimaryColor, subscribeTheme } from './themeRuntime'
 import TableEmpty from '@/components/base/TableEmpty'
 import App from './App'
+import './oneSignal'
 import './index.css'
 import './mobile-ui.css'
 
