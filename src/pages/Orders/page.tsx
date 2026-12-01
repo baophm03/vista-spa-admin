@@ -79,7 +79,7 @@ export default function Orders() {
 
   const renderOrderActions = (row: ProductOrderRow, dropdownOnly = false) => {
     const nextActions = NEXT_ACTIONS[(row.status as ProductOrderStatus) ?? 'PENDING'] ?? []
-    const canPay = isAdmin && row.status !== 'PENDING' && row.status !== 'CANCELLED' && orderDebt(row) > 0
+    const canPay = isAdmin && row.status !== 'CANCELLED' && orderDebt(row) > 0
     return (
       <RowActionsMenu
         dropdownOnly={dropdownOnly}
