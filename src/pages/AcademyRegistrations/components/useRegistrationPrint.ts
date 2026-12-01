@@ -3,6 +3,7 @@ import { useAbility } from '@casl/react'
 import { useGetBranches } from '@/api/endpoints/branches'
 import { useGetConfig } from '@/api/endpoints/config'
 import { printHtml, pickData } from '@/api/helpers'
+import { apiClient } from '@/api/mutator/custom-instance'
 import { useBrandRuntime } from '@/themeRuntime'
 import { objectKeySrc } from '@/hooks/useFileUrl'
 import { buildRegistrationInvoiceHtml } from '@/utils/invoicePrint'
@@ -23,8 +24,10 @@ export function useRegistrationPrint(enabled: boolean) {
       message.error('Không tải được danh sách cơ sở để in phiếu')
       return
     }
+    // Lấy số liệu mới nhất từ server (ưu đãi/số đã thu vừa lưu) thay vì dòng cũ trong danh sách
+    const fresh = await apiClient.get(`/academy/registrations/${registration.id}/admin`).then((res) => pickData<Partial<RegistrationRow>>(res.data)).catch(() => null)
     printHtml(buildRegistrationInvoiceHtml({
-      registration,
+      registration: { ...registration, ...(fresh && typeof fresh === 'object' ? fresh : {}) },
       branches: response.responseData ?? [],
       brandName: brand.name,
       logoUrl: objectKeySrc(brand.logoUrl),

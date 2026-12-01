@@ -195,7 +195,7 @@ export default function AcademyRegistrations() {
       }
       message.success(payAmount > 0 ? 'Đã ghi nhận thanh toán' : 'Đã lưu ưu đãi')
       // Thanh toán xong → hỏi in phiếu luôn (phiếu theo số liệu vừa ghi nhận)
-      const paidRow: RegistrationRow = { ...paymentTarget, paid_amount: Number(paymentTarget.paid_amount ?? 0) + payAmount }
+      const paidRow: RegistrationRow = { ...paymentTarget }
       setPaymentTarget(null)
       await reload()
       if (payAmount > 0 && canPrint) {
