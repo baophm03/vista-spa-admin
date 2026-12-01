@@ -339,6 +339,7 @@ export default function TreatmentPaymentModal({
       className="treatment-form-modal"
       title={sessionMode ? 'Thanh toán buổi' : 'Ghi nhận thanh toán'}
       open={open}
+      zIndex={1050}
       onCancel={onCancel}
       onOk={onOk}
       okText="Thanh toán"

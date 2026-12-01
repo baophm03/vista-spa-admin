@@ -301,6 +301,74 @@ ${paymentQr(t.status !== 'CANCELLED')}
   })
 }
 
+interface RegistrationInvoiceInput {
+  /** Đăng ký khóa học từ GET /academy/registrations/admin */
+  registration: {
+    status?: string | null
+    full_name?: string | null
+    created_at?: string | null
+    tuition_before_discount?: number | string | null
+    final_tuition?: number | string | null
+    paid_amount?: number | string | null
+    course?: { name?: string | null } | null
+    user?: { membership?: { card_rank?: { name?: string | null } | null } | null } | null
+  }
+  branches: InvoiceBranchInfo[]
+  brandName: string
+  logoUrl: string | null
+}
+
+/** Phiếu thanh toán đăng ký khóa học — y hệt mẫu hóa đơn đơn hàng (khóa học là 1 dòng hàng, SL 1) */
+export function buildRegistrationInvoiceHtml(input: RegistrationInvoiceInput): string {
+  const data = input.registration
+  const total = Number(data.final_tuition) || 0
+  const subtotal = Number(data.tuition_before_discount) || total
+  // Chiết khấu gộp giảm trực tiếp + voucher, giống đơn hàng chỉ in một dòng chiết khấu
+  const discount = Math.max(subtotal - total, 0)
+  const paid = Math.min(Number(data.paid_amount) || 0, total)
+  const remaining = data.status === 'CANCELLED' ? 0 : Math.max(total - paid, 0)
+
+  const num = (value: unknown) => (Number(value) || 0).toLocaleString('en-US')
+  const hasPayment = paid > 0
+
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((data.full_name || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((data.user?.membership?.card_rank?.name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
+<table class="items">
+	<thead><tr><th>TT</th><th>Dịch vụ</th><th class="num">Đơn giá</th><th>SL</th><th class="num">Thành tiền</th></tr></thead>
+	<tbody>
+		<tr>
+			<td>1</td>
+			<td><b>Khóa học</b><div style="margin-top:2px;color:#555">${esc(data.course?.name?.trim() || '—')}</div></td>
+			<td class="num">${num(subtotal)}</td>
+			<td style="text-align:center">1</td>
+			<td class="num">${num(subtotal)}</td>
+		</tr>
+	</tbody>
+</table>
+<table class="summary">
+	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
+	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
+	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
+	<tr><td>Còn lại:</td><td class="num">${num(remaining)}</td></tr>
+	<tr><td>Tổng công nợ:</td><td class="num">${num(remaining)}</td></tr>` : ''}
+</table>
+${paymentQr(data.status !== 'CANCELLED')}
+`
+
+  return renderInvoiceDocument({
+    pageTitle: `Hóa đơn bán hàng — ${data.full_name || 'Khách hàng'}`,
+    logoUrl: input.logoUrl,
+    title: 'Hóa đơn bán hàng',
+    branches: input.branches,
+    brandName: input.brandName,
+    date: data.created_at,
+    body,
+  })
+}
+
 interface OrderInvoiceInput {
   /** ProductOrderRow từ GET /product-orders/admin (kèm items) */
   order: {

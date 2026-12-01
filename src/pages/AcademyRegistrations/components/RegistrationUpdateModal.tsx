@@ -1,17 +1,20 @@
 import dayjs from 'dayjs'
+import { PrinterOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Form, Grid, Input, Modal, Select, Space, Tag, Typography } from 'antd'
 import type { FormInstance } from 'antd'
 import type { AcademyCourse } from '@/api/models/academyCourse'
 import { NEXT_STATUS, PAYMENT_STATUS_META, STATUS_META, type RegistrationRow } from './constants'
 import './registration-update-modal.css'
 
-export default function RegistrationUpdateModal({ target, form, staffs, courses, formatMoney, viewOnly, saving, onClose, onSubmit }: {
+export default function RegistrationUpdateModal({ target, form, staffs, courses, formatMoney, viewOnly, onPrint, printLoading, saving, onClose, onSubmit }: {
   target: RegistrationRow | null
   form: FormInstance
   staffs: Array<{ id: string; zalo_name?: string }>
   courses: AcademyCourse[]
   formatMoney: (v?: number | null) => string
   viewOnly?: boolean
+  onPrint?: () => void
+  printLoading?: boolean
   saving?: boolean
   onClose: () => void
   onSubmit: () => void
@@ -48,7 +51,14 @@ export default function RegistrationUpdateModal({ target, form, staffs, courses,
       confirmLoading={saving}
       {...(target && canUpdateStatus
         ? { onOk: onSubmit, okText: 'Lưu', cancelText: 'Hủy' }
-        : { footer: <Button onClick={onClose}>Đóng</Button> })}
+        : {
+          footer: (
+            <>
+              {onPrint && <Button icon={<PrinterOutlined />} loading={printLoading} onClick={onPrint}>In phiếu</Button>}
+              <Button onClick={onClose}>Đóng</Button>
+            </>
+          ),
+        })}
     >
       {target && (
         <>

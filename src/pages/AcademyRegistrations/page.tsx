@@ -1,7 +1,7 @@
 import ResponsiveTable from '@/components/base/ResponsiveTable'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Badge, Button, Form, Input, Popover, Select, Space, Tag, Typography, message } from 'antd'
+import { Alert, Badge, Button, Form, Input, Modal, Popover, Select, Space, Tag, Typography, message } from 'antd'
 import { CheckCircleOutlined, ClockCircleOutlined, EditOutlined, EyeOutlined, FilterOutlined, PlusOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons'
 import PageTitle from '@/components/base/PageTitle'
 import ListPagination from '@/components/base/ListPagination'
@@ -24,6 +24,7 @@ import { Can } from '@casl/react'
 import RegistrationCreateModal from './components/RegistrationCreateModal'
 import RegistrationUpdateModal from './components/RegistrationUpdateModal'
 import RegistrationPaymentModal from './components/RegistrationPaymentModal'
+import { useRegistrationPrint } from './components/useRegistrationPrint'
 import { NEXT_STATUS, PAYMENT_STATUS_META, STATUS_META } from './components/constants'
 import type { RegistrationRow } from './components/constants'
 import './academy-registrations.css'
@@ -49,6 +50,7 @@ export default function AcademyRegistrations() {
   const [savingPayment, setSavingPayment] = useState(false)
   const [paymentForm] = Form.useForm()
   const [promoTab, setPromoTab] = useState<'manual' | 'discount'>('manual')
+  const { canPrint, loading: printLoading, print } = useRegistrationPrint(!!updateTarget || !!paymentTarget)
   const [manualMode, setManualMode] = useState<'percent' | 'amount'>('percent')
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -141,11 +143,9 @@ export default function AcademyRegistrations() {
     setPromoTab(hasVoucher ? 'discount' : 'manual')
     setManualMode('percent')
     paymentForm.resetFields()
-    const reasonMatch = (row.note ?? '').match(/(?:^|\|\s*)Ưu đãi:\s*([^|]*)/)
     const debt = Math.max(Number(row.final_tuition ?? 0) - Number(row.paid_amount ?? 0), 0)
     paymentForm.setFieldsValue({
       discount_value: hasVoucher ? undefined : (row.discount_percent ?? 0),
-      discount_reason: reasonMatch?.[1]?.trim() ?? '',
       academy_course_voucher_id: row.academy_course_voucher_id ?? null,
       amount: debt > 0 ? debt : undefined,
       method: activePaymentMethods.find((item) => item.code === 'CASH')?.code ?? activePaymentMethods[0]?.code,
@@ -158,7 +158,6 @@ export default function AcademyRegistrations() {
       await paymentForm.validateFields()
       const values = paymentForm.getFieldsValue(true) as {
         discount_value?: number
-        discount_reason?: string
         academy_course_voucher_id?: string | null
         amount?: number
         method?: string
@@ -173,22 +172,17 @@ export default function AcademyRegistrations() {
       setSavingPayment(true)
       if (!promoLocked) {
         const manualValue = Number(values.discount_value ?? 0)
-        const useManual = promoTab === 'manual' && manualValue > 0
-        const reason = (values.discount_reason ?? '').trim()
-        // Lý do giảm lưu trong Ghi chú dưới dạng segment "Ưu đãi: ..." — thay thế thay vì cộng dồn
-        const noteBase = (paymentTarget.note ?? '').replace(/\s*\|?\s*Ưu đãi:[^|]*/g, '').trim()
-        const note = reason ? (noteBase ? `${noteBase} | Ưu đãi: ${reason}` : `Ưu đãi: ${reason}`) : noteBase
         await statusMutation.mutateAsync({
           id: paymentTarget.id,
           data: {
             status: paymentTarget.status ?? 'PENDING',
-            ...(useManual
+            // Giảm trực tiếp và voucher có thể áp cùng lúc — hóa đơn hiển thị riêng từng dòng
+            ...(manualValue > 0
               ? manualMode === 'percent'
                 ? { discount_percent: manualValue }
                 : { discount_amount: manualValue }
               : { discount_percent: 0 }),
-            academy_course_voucher_id: useManual ? null : (values.academy_course_voucher_id || null),
-            note,
+            academy_course_voucher_id: values.academy_course_voucher_id || null,
           } as never,
         })
       }
@@ -200,8 +194,19 @@ export default function AcademyRegistrations() {
         })
       }
       message.success(payAmount > 0 ? 'Đã ghi nhận thanh toán' : 'Đã lưu ưu đãi')
+      // Thanh toán xong → hỏi in phiếu luôn (phiếu theo số liệu vừa ghi nhận)
+      const paidRow: RegistrationRow = { ...paymentTarget, paid_amount: Number(paymentTarget.paid_amount ?? 0) + payAmount }
       setPaymentTarget(null)
       await reload()
+      if (payAmount > 0 && canPrint) {
+        Modal.confirm({
+          title: 'In phiếu thanh toán?',
+          content: 'Phiếu in theo số tiền vừa ghi nhận.',
+          okText: 'In phiếu',
+          cancelText: 'Để sau',
+          onOk: () => void print(paidRow),
+        })
+      }
     } catch (err) {
       if ((err as { errorFields?: unknown })?.errorFields) return
       message.error(errorMessage(err))
@@ -430,6 +435,8 @@ export default function AcademyRegistrations() {
         courses={courses}
         formatMoney={formatMoney}
         viewOnly={viewOnly}
+        onPrint={canPrint && updateTarget ? () => void print(updateTarget) : undefined}
+        printLoading={printLoading}
         saving={saving}
         onClose={() => setUpdateTarget(null)}
         onSubmit={submitUpdate}

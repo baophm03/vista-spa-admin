@@ -1,3 +1,5 @@
+import dayjs from 'dayjs'
+import { useEffect } from 'react'
 import { Form, Grid, Input, InputNumber, Modal, Select, Tabs, Typography } from 'antd'
 import type { FormInstance } from 'antd'
 import { type RegistrationRow } from './constants'
@@ -32,17 +34,27 @@ export default function RegistrationPaymentModal({ target, form, vouchers, payme
   const paid = Number(target?.paid_amount ?? 0)
   const promoLocked = paid > 0
   const courseVouchers = vouchers.filter((voucher) => !voucher.academy_course_id || voucher.academy_course_id === target?.course_id)
+  // Chỉ liệt kê voucher đủ điều kiện (đang bật, trong hạn, còn số lượng, đúng đối tượng/mức học phí) — chặn lỗi ngay từ dropdown
+  const today = dayjs().format('YYYY-MM-DD')
+  const eligibleVouchers = courseVouchers.filter((voucher) =>
+    voucher.is_active &&
+    (!voucher.start_date || voucher.start_date.slice(0, 10) <= today) &&
+    (!voucher.end_date || voucher.end_date.slice(0, 10) >= today) &&
+    (voucher.quantity_total == null || Number(voucher.quantity_given) < Number(voucher.quantity_total)) &&
+    !(voucher.is_loyalty && target?.is_returning_student !== true) &&
+    Number(voucher.minimum_tuition ?? 0) <= tuition
+  )
   const selectedVoucher = courseVouchers.find((voucher) => voucher.id === selectedVoucherId)
   const voucherAmount = promoLocked
     ? Number(target?.voucher_discount_amount ?? 0)
-    : selectedVoucher && promoTab === 'discount'
+    : selectedVoucher
       ? selectedVoucher.discount_type === 'PERCENT'
         ? Math.round((tuition * Number(selectedVoucher.discount_value ?? 0)) / 100)
         : Math.min(tuition, Number(selectedVoucher.discount_value ?? 0))
       : 0
   const directAmount = promoLocked
     ? Math.round((tuition * Number(target?.discount_percent ?? 0)) / 100)
-    : promoTab === 'manual' && discountValue > 0
+    : discountValue > 0
       ? manualMode === 'percent'
         ? Math.round((tuition * discountValue) / 100)
         : Math.min(tuition, discountValue)
@@ -50,6 +62,20 @@ export default function RegistrationPaymentModal({ target, form, vouchers, payme
   const finalTuition = promoLocked ? Number(target?.final_tuition ?? 0) : Math.max(0, tuition - directAmount - voucherAmount)
   const debt = Math.max(finalTuition - paid, 0)
   const afterThis = Math.max(debt - amountValue, 0)
+
+  // Số tiền thanh toán tự điền theo số còn lại khi mở modal / đổi ưu đãi (mirror màn liệu trình)
+  useEffect(() => {
+    if (!target || promoLocked) return
+    form.setFieldValue('amount', debt > 0 ? debt : undefined)
+  }, [debt, promoLocked, target, form])
+
+  // Voucher đã áp trước đó nhưng nay không đủ điều kiện → bỏ chọn thay vì để Lưu báo lỗi
+  useEffect(() => {
+    if (!target || promoLocked) return
+    if (selectedVoucherId && !eligibleVouchers.some((voucher) => voucher.id === selectedVoucherId)) {
+      form.setFieldValue('academy_course_voucher_id', undefined)
+    }
+  }, [target, promoLocked, selectedVoucherId, eligibleVouchers, form])
   const voucherSummary = (voucher: VoucherCategoryRow) => {
     if (voucher.discount_type === 'AMOUNT') return `Giảm ${Number(voucher.discount_value ?? 0).toLocaleString('vi-VN')} đ`
     if (voucher.discount_type === 'PERCENT') return `Giảm ${Number(voucher.discount_value ?? 0).toLocaleString('vi-VN')}%`
@@ -151,9 +177,6 @@ export default function RegistrationPaymentModal({ target, form, vouchers, payme
                                 }
                               />
                             </Form.Item>
-                            <Form.Item name="discount_reason" label="Lý do giảm">
-                              <Input.TextArea rows={2} placeholder="VD: Học viên cũ giới thiệu người thân đi cùng" />
-                            </Form.Item>
                           </>
                         ),
                       },
@@ -167,7 +190,8 @@ export default function RegistrationPaymentModal({ target, form, vouchers, payme
                               showSearch
                               optionFilterProp="label"
                               placeholder="Không dùng voucher"
-                              options={courseVouchers.map((voucher) => ({ value: voucher.id, label: `${voucher.title} — ${voucherSummary(voucher)}` }))}
+                              notFoundContent="Không có voucher đủ điều kiện"
+                              options={eligibleVouchers.map((voucher) => ({ value: voucher.id, label: `${voucher.title} — ${voucherSummary(voucher)}` }))}
                             />
                           </Form.Item>
                         ),

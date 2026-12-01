@@ -42,7 +42,6 @@ const STATUS_TONE: Record<string, ChipTone> = {
 interface TreatmentDetailModalProps {
   detail: CustomerTreatment | null
   detailLoading: boolean
-  payOpen: boolean
   detailTab: TreatmentDetailTab
   onTabChange: (tab: TreatmentDetailTab) => void
   profileName: (row: CustomerTreatment) => string
@@ -76,7 +75,6 @@ interface TreatmentDetailModalProps {
 export default function TreatmentDetailModal({
   detail,
   detailLoading,
-  payOpen,
   detailTab,
   onTabChange,
   profileName,
@@ -217,7 +215,7 @@ export default function TreatmentDetailModal({
 
   return (
     <DetailModal<TreatmentDetailTab>
-      open={!payOpen}
+      open={!!detail}
       onClose={onClose}
       navLabel="Mục chi tiết liệu trình"
       leading={<CustomerAvatar profile={{ ...(detail as { user?: object }).user, full_name: profileName(detail) } as never} size={52} />}

@@ -29,7 +29,7 @@ import type { VoucherCustomerRow, VoucherCategoryRow } from '@/pages/Vouchers/co
 /** Đánh dấu voucher đã dùng khi staff áp vào gói lúc thanh toán. BE có PATCH
  * /treatment-package-voucher-customers/{id}/admin (voucherCustomerItem factory) nhưng
  * route chưa khai báo @openapi nên orval chưa sinh ra — giữ raw call với URL /admin mới. */
-async function useVoucherCustomer(_category: 'treatment-package', assignmentId: string) {
+async function markVoucherCustomerUsed(_category: 'treatment-package', assignmentId: string) {
   await apiClient.patch(`/treatment-package-voucher-customers/${assignmentId}/admin`, { status: 'USED' })
 }
 import { usePostTreatmentCustomersIdManualDiscountAdmin } from '@/api/endpoints/discounts'
@@ -757,10 +757,9 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     }))
   }
 
-  /** Mở modal thanh toán cho 1 buổi — fetch gói mới nhất làm ngữ cảnh ưu đãi. */
+  /** Mở modal thanh toán cho 1 buổi — mở ngay từ dữ liệu đang có, fetch gói mới nhất chạy nền làm ngữ cảnh ưu đãi. */
   const openPay = async (rowId: string, session: SessionRow) => {
-    const fresh = pickData<CustomerTreatment>(await getTreatmentCustomersIdAdmin(rowId)) ?? rows.find((row) => row.id === rowId) ?? null
-    setPromoRow(fresh)
+    setPromoRow(detail?.id === rowId ? detail : rows.find((row) => row.id === rowId) ?? null)
     setPayTargetId(rowId)
     setPaySession(session)
     setPayOpen(true)
@@ -777,6 +776,10 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     setProductManualType('percent')
     setProductManualValue(null)
     setProductVoucherSel(null)
+    try {
+      const fresh = pickData<CustomerTreatment>(await getTreatmentCustomersIdAdmin(rowId))
+      if (fresh) setPromoRow(fresh)
+    } catch { /* giữ dữ liệu đang có */ }
   }
 
   /** Chọn voucher của khách (tab Áp ưu đãi). */
@@ -802,7 +805,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         // Đánh dấu voucher đã dùng sau khi áp giảm thành công — lỗi chỉ cảnh báo, không chặn thanh toán
         if (selectedVoucher.assignmentId) {
           try {
-            await useVoucherCustomer('treatment-package', selectedVoucher.assignmentId)
+            await markVoucherCustomerUsed('treatment-package', selectedVoucher.assignmentId)
           } catch (err) {
             message.warning(`Đã áp giảm nhưng không đánh dấu được voucher đã dùng: ${errorMessage(err)}`)
           }
@@ -1275,7 +1278,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
           voucherKey: productVoucherSel,
           onVoucherKeyChange: setProductVoucherSel,
         }}
-        onPrint={undefined}
+        onPrint={printPaySession}
         onCancel={() => { setPayOpen(false); setPayTargetId(null); setPaySession(null) }}
         onOk={() => void submitPayment()}
       />
@@ -1283,7 +1286,6 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
       <TreatmentDetailModal
         detail={detail}
         detailLoading={detailLoading}
-        payOpen={payOpen}
         detailTab={detailTab}
         onTabChange={(tab) => setDetailTab(tab)}
         profileName={profileName}
