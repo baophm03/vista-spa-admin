@@ -42,6 +42,9 @@ import type {
   PostProductOrdersAdminBody,
   PostProductOrdersApp200,
   PostProductOrdersAppBody,
+  PostProductOrdersIdPaymentsAdmin200,
+  PostProductOrdersIdPaymentsAdminBody,
+  PostProductOrdersPaymentsIdVoidAdminBody,
   PutProductOrdersIdAdmin200,
   PutProductOrdersIdAdminBody,
   UnauthorizedResponse,
@@ -310,6 +313,138 @@ export const usePutProductOrdersIdAdmin = <TError = UnauthorizedResponse | Forbi
       > => {
 
       const mutationOptions = getPutProductOrdersIdAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST `/product-orders/{id}/payments/admin` — ghi nhận thanh toán một phần hoặc toàn bộ cho đơn hàng. Cần đăng nhập + `product_order.update_all`. Body field: `amount`, `method`, `note`.
+ * @summary Record a payment for an order
+ */
+export const postProductOrdersIdPaymentsAdmin = (
+    id: string,
+    postProductOrdersIdPaymentsAdminBody: PostProductOrdersIdPaymentsAdminBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PostProductOrdersIdPaymentsAdmin200>(
+      {url: `/product-orders/${id}/payments/admin`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postProductOrdersIdPaymentsAdminBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostProductOrdersIdPaymentsAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse | InternalErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>, TError,{id: string;data: PostProductOrdersIdPaymentsAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>, TError,{id: string;data: PostProductOrdersIdPaymentsAdminBody}, TContext> => {
+
+const mutationKey = ['postProductOrdersIdPaymentsAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>, {id: string;data: PostProductOrdersIdPaymentsAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postProductOrdersIdPaymentsAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostProductOrdersIdPaymentsAdminMutationResult = NonNullable<Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>>
+    export type PostProductOrdersIdPaymentsAdminMutationBody = PostProductOrdersIdPaymentsAdminBody
+    export type PostProductOrdersIdPaymentsAdminMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse | InternalErrorResponse
+
+    /**
+ * @summary Record a payment for an order
+ */
+export const usePostProductOrdersIdPaymentsAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse | InternalErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>, TError,{id: string;data: PostProductOrdersIdPaymentsAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postProductOrdersIdPaymentsAdmin>>,
+        TError,
+        {id: string;data: PostProductOrdersIdPaymentsAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostProductOrdersIdPaymentsAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST /product-orders/payments/{id}/void/admin — hủy một lần thu đơn hàng, trừ paid_amount và tính lại payment_status. Cần `payment.void`. Body: `void_reason`.
+ * @summary Void an order payment
+ */
+export const postProductOrdersPaymentsIdVoidAdmin = (
+    id: string,
+    postProductOrdersPaymentsIdVoidAdminBody: PostProductOrdersPaymentsIdVoidAdminBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/product-orders/payments/${id}/void/admin`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postProductOrdersPaymentsIdVoidAdminBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostProductOrdersPaymentsIdVoidAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>, TError,{id: string;data: PostProductOrdersPaymentsIdVoidAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>, TError,{id: string;data: PostProductOrdersPaymentsIdVoidAdminBody}, TContext> => {
+
+const mutationKey = ['postProductOrdersPaymentsIdVoidAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>, {id: string;data: PostProductOrdersPaymentsIdVoidAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postProductOrdersPaymentsIdVoidAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostProductOrdersPaymentsIdVoidAdminMutationResult = NonNullable<Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>>
+    export type PostProductOrdersPaymentsIdVoidAdminMutationBody = PostProductOrdersPaymentsIdVoidAdminBody
+    export type PostProductOrdersPaymentsIdVoidAdminMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse
+
+    /**
+ * @summary Void an order payment
+ */
+export const usePostProductOrdersPaymentsIdVoidAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>, TError,{id: string;data: PostProductOrdersPaymentsIdVoidAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postProductOrdersPaymentsIdVoidAdmin>>,
+        TError,
+        {id: string;data: PostProductOrdersPaymentsIdVoidAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostProductOrdersPaymentsIdVoidAdminMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

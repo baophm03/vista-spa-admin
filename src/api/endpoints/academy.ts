@@ -49,10 +49,12 @@ import type {
   NotFoundResponse,
   PostAcademyCoursesAdmin200,
   PostAcademyCoursesAdminBody,
+  PostAcademyPaymentsIdVoidAdminBody,
   PostAcademyRegistrationsAdmin200,
   PostAcademyRegistrationsAdminBody,
   PostAcademyRegistrationsApp200,
   PostAcademyRegistrationsAppBody,
+  PostAcademyRegistrationsIdPaymentsAdminBody,
   PutAcademyCoursesIdAdmin200,
   PutAcademyRegistrationsIdAdmin200,
   PutAcademyRegistrationsIdStatusAdminBody,
@@ -449,6 +451,266 @@ export const usePutAcademyRegistrationsIdStatusAdmin = <TError = UnauthorizedRes
       > => {
 
       const mutationOptions = getPutAcademyRegistrationsIdStatusAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * **AR-06** — GET /academy/registrations/{id}/payments/admin. Lịch sử các lần thu tiền (mới nhất trước). Requires `academy_registration.read_all`.
+ * @summary List payments of a course registration
+ */
+export const getAcademyRegistrationsIdPaymentsAdmin = (
+    id: string,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/academy/registrations/${id}/payments/admin`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetAcademyRegistrationsIdPaymentsAdminInfiniteQueryKey = (id?: string,) => {
+    return [
+    'infinite', `/academy/registrations/${id}/payments/admin`
+    ] as const;
+    }
+
+export const getGetAcademyRegistrationsIdPaymentsAdminQueryKey = (id?: string,) => {
+    return [
+    `/academy/registrations/${id}/payments/admin`
+    ] as const;
+    }
+
+    
+export const getGetAcademyRegistrationsIdPaymentsAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAcademyRegistrationsIdPaymentsAdminInfiniteQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>> = ({ signal }) => getAcademyRegistrationsIdPaymentsAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAcademyRegistrationsIdPaymentsAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>
+export type GetAcademyRegistrationsIdPaymentsAdminInfiniteQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetAcademyRegistrationsIdPaymentsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAcademyRegistrationsIdPaymentsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAcademyRegistrationsIdPaymentsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List payments of a course registration
+ */
+
+export function useGetAcademyRegistrationsIdPaymentsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAcademyRegistrationsIdPaymentsAdminInfiniteQueryOptions(id,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary List payments of a course registration
+ */
+export const prefetchGetAcademyRegistrationsIdPaymentsAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAcademyRegistrationsIdPaymentsAdminInfiniteQueryOptions(id,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetAcademyRegistrationsIdPaymentsAdminQueryOptions = <TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAcademyRegistrationsIdPaymentsAdminQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>> = ({ signal }) => getAcademyRegistrationsIdPaymentsAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAcademyRegistrationsIdPaymentsAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>>
+export type GetAcademyRegistrationsIdPaymentsAdminQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetAcademyRegistrationsIdPaymentsAdmin<TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAcademyRegistrationsIdPaymentsAdmin<TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAcademyRegistrationsIdPaymentsAdmin<TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List payments of a course registration
+ */
+
+export function useGetAcademyRegistrationsIdPaymentsAdmin<TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAcademyRegistrationsIdPaymentsAdminQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary List payments of a course registration
+ */
+export const prefetchGetAcademyRegistrationsIdPaymentsAdminQuery = async <TData = Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAcademyRegistrationsIdPaymentsAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAcademyRegistrationsIdPaymentsAdminQueryOptions(id,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
+ * **AR-07** — POST /academy/registrations/{id}/payments/admin. Body: `amount` (> 0, không vượt số còn nợ), `method` (lookup payment.methods), `note?`. Cập nhật `paid_amount` và `payment_status` (UNPAID/PARTIAL/PAID). Requires `academy_registration.update_all`.
+ * @summary Record a (partial) payment for a course registration
+ */
+export const postAcademyRegistrationsIdPaymentsAdmin = (
+    id: string,
+    postAcademyRegistrationsIdPaymentsAdminBody: PostAcademyRegistrationsIdPaymentsAdminBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/academy/registrations/${id}/payments/admin`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAcademyRegistrationsIdPaymentsAdminBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAcademyRegistrationsIdPaymentsAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>, TError,{id: string;data: PostAcademyRegistrationsIdPaymentsAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>, TError,{id: string;data: PostAcademyRegistrationsIdPaymentsAdminBody}, TContext> => {
+
+const mutationKey = ['postAcademyRegistrationsIdPaymentsAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>, {id: string;data: PostAcademyRegistrationsIdPaymentsAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAcademyRegistrationsIdPaymentsAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAcademyRegistrationsIdPaymentsAdminMutationResult = NonNullable<Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>>
+    export type PostAcademyRegistrationsIdPaymentsAdminMutationBody = PostAcademyRegistrationsIdPaymentsAdminBody
+    export type PostAcademyRegistrationsIdPaymentsAdminMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse
+
+    /**
+ * @summary Record a (partial) payment for a course registration
+ */
+export const usePostAcademyRegistrationsIdPaymentsAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>, TError,{id: string;data: PostAcademyRegistrationsIdPaymentsAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAcademyRegistrationsIdPaymentsAdmin>>,
+        TError,
+        {id: string;data: PostAcademyRegistrationsIdPaymentsAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAcademyRegistrationsIdPaymentsAdminMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -1163,6 +1425,72 @@ export const usePostAcademyRegistrationsAdmin = <TError = UnauthorizedResponse |
       > => {
 
       const mutationOptions = getPostAcademyRegistrationsAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST /academy/payments/{id}/void/admin — hủy một lần thu khóa học, trừ paid_amount và tính lại payment_status. Cần `payment.void`. Body: `void_reason`.
+ * @summary Void a course payment
+ */
+export const postAcademyPaymentsIdVoidAdmin = (
+    id: string,
+    postAcademyPaymentsIdVoidAdminBody: PostAcademyPaymentsIdVoidAdminBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/academy/payments/${id}/void/admin`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAcademyPaymentsIdVoidAdminBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAcademyPaymentsIdVoidAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>, TError,{id: string;data: PostAcademyPaymentsIdVoidAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>, TError,{id: string;data: PostAcademyPaymentsIdVoidAdminBody}, TContext> => {
+
+const mutationKey = ['postAcademyPaymentsIdVoidAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>, {id: string;data: PostAcademyPaymentsIdVoidAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAcademyPaymentsIdVoidAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAcademyPaymentsIdVoidAdminMutationResult = NonNullable<Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>>
+    export type PostAcademyPaymentsIdVoidAdminMutationBody = PostAcademyPaymentsIdVoidAdminBody
+    export type PostAcademyPaymentsIdVoidAdminMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse
+
+    /**
+ * @summary Void a course payment
+ */
+export const usePostAcademyPaymentsIdVoidAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>, TError,{id: string;data: PostAcademyPaymentsIdVoidAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAcademyPaymentsIdVoidAdmin>>,
+        TError,
+        {id: string;data: PostAcademyPaymentsIdVoidAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAcademyPaymentsIdVoidAdminMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
