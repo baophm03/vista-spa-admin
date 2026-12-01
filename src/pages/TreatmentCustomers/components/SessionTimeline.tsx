@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Col, DatePicker, Divider, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Tooltip, Typography, message } from 'antd'
-import { CalendarOutlined, DeleteOutlined, DownOutlined, EditOutlined, PlusOutlined, RollbackOutlined } from '@ant-design/icons'
+import { CalendarOutlined, DeleteOutlined, DollarOutlined, DownOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import { errorMessage, pickData } from '@/api/helpers'
 import { customInstance } from '@/api/mutator/custom-instance'
@@ -44,7 +45,7 @@ const normalizeSessionProducts = (items?: Partial<SessionProductRow>[] | null) =
     .filter((item) => !!item?.product_id)
     .map((item) => ({
       product_id: String(item.product_id),
-      type: item.type ?? 'GIFT',
+      type: item.type ?? 'SOLD',
       quantity: Number(item.quantity ?? 1),
       note: item.note?.trim() || null,
     }))
@@ -63,7 +64,9 @@ export default function SessionTimeline({
   refreshKey,
   focusSessionId,
   onFocusSessionHandled,
+  onPaySession,
 }: {
+  onPaySession?: (session: SessionRow) => void
   ctId: string
   ctStatus?: string
   treatmentTotalAmount?: number
@@ -255,18 +258,6 @@ export default function SessionTimeline({
     }
   }
 
-  // CT-05b — mở lại buổi đã hoàn tất (chỉ admin): completed → done để bổ sung nội dung/ảnh
-  const reopenSession = async (s: SessionRow) => {
-    try {
-      await customInstance({ url: `/sessions/${s.id}/reopen`, method: 'PUT' })
-      message.success('Đã mở lại buổi — bổ sung xong hãy bấm Hoàn tất lại')
-      await load()
-      onChanged?.()
-    } catch (err) {
-      message.error(errorMessage(err))
-    }
-  }
-
   const submitEdit = async () => {
     const values = await editForm.validateFields()
     const { scheduled_date, scheduled_time, staff_id, session_products, ...sessionValues } = values
@@ -433,6 +424,18 @@ export default function SessionTimeline({
                   <span className="dm-chip" style={{ background: `${st.color}1A`, color: st.color }}>
                     {st.label}
                   </span>
+                  {s.status === 'completed' && Number(s.session_value || 0) > 0 && !s.is_warranty && (
+                    <>
+                      <DetailChip tone={s.payment_status === 'PAID' ? 'success' : s.payment_status === 'PARTIAL' ? 'primary' : 'pending'}>
+                        {s.payment_status === 'PAID' ? 'Đã thanh toán' : s.payment_status === 'PARTIAL' ? 'Thanh toán một phần' : 'Chưa thanh toán'}
+                      </DetailChip>
+                      {s.payment_status === 'PARTIAL' && (
+                        <DetailChip tone="pending">
+                          {`Đã trả ${formatMoney(Number(s.paid_amount ?? 0))} / ${formatMoney(Number(s.payable_amount ?? 0))}`}
+                        </DetailChip>
+                      )}
+                    </>
+                  )}
                   {!!s.is_warranty && <DetailChip tone="pending">Bảo hành</DetailChip>}
                   {!!s.service?.title && <DetailChip>{s.service.title}</DetailChip>}
                 </Space>
@@ -479,27 +482,23 @@ export default function SessionTimeline({
                           Sửa
                         </Button>
                       )}
-                      {isAdmin && s.status === 'completed' && (
-                        <Tooltip title="Mở lại buổi để bổ sung nội dung/ảnh, sau đó hoàn tất lại">
-                          <Button icon={<RollbackOutlined />} onClick={() => {
-                            Modal.confirm({
-                              title: `Mở lại buổi #${s.session_no}?`,
-                              content: 'Buổi sẽ quay về trạng thái Đã làm để bổ sung nội dung/ảnh; quota của buổi được tạm hoàn lại và hoa hồng liên quan bị thu hồi (sẽ tạo lại khi hoàn tất lần sau). Hành động được ghi vào nhật ký truy cập.',
-                              okText: 'Mở lại buổi',
-                              cancelText: 'Hủy',
-                              onOk: () => void reopenSession(s),
-                            })
-                          }}>
-                            Mở lại
-                          </Button>
-                        </Tooltip>
-                      )}
                       {canDeleteSession && s.status === 'scheduled' && (
                         <Popconfirm title="Xóa buổi này?" okText="Xóa" cancelText="Hủy" onConfirm={() => act(() => deleteSessionsIdAdmin(s.id), 'Đã xóa buổi')}>
                           <Button danger icon={<DeleteOutlined />} />
                         </Popconfirm>
                       )}
                     </Space>
+                )}
+                {s.status === 'completed' && Number(s.session_value || 0) > 0 && !s.is_warranty && (
+                  <Space size={6} wrap className={ctStatus === 'ACTIVE' ? undefined : 'ml-auto'}>
+                    {s.payment_status !== 'PAID' && onPaySession && (
+                      <Button type="primary" icon={<DollarOutlined />} onClick={() => onPaySession(s)}>
+                        {s.payment_status === 'PARTIAL'
+                          ? `Thanh toán · ${formatMoney(Math.max(Number(s.payable_amount ?? 0) - Number(s.paid_amount ?? 0), 0))}`
+                          : 'Thanh toán'}
+                      </Button>
+                    )}
+                  </Space>
                 )}
               </div>
 
@@ -578,7 +577,7 @@ export default function SessionTimeline({
               <SubHead>Sản phẩm đi kèm</SubHead>
               {productCount ? s.session_products!.map((item) => (
                 <TRow key={item.id ?? `${item.product_id}:${item.type}`} label={SESSION_PRODUCT_TYPE_OPTIONS.find((option) => option.value === item.type)?.label ?? item.type}>
-                  <span className="font-medium">{productLabel(item.product)}</span>
+                  <Link className="font-medium" to={`/products?product=${item.product_id}`}>{productLabel(item.product)}</Link>
                   <span className="dm-value-sub"> × {item.quantity}</span>
                   {item.note && <div className="dm-value-sub whitespace-pre-line">{item.note}</div>}
                 </TRow>
@@ -765,7 +764,7 @@ export default function SessionTimeline({
                       </Row>
                     </div>
                   ))}
-                  <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ type: 'GIFT', quantity: 1 })} disabled={sessionProductsLocked}>
+                  <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ type: 'SOLD', quantity: 1 })} disabled={sessionProductsLocked}>
                     Thêm sản phẩm đi kèm
                   </Button>
                 </div>

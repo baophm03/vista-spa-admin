@@ -1,22 +1,19 @@
-import { Button, Dropdown, Modal } from 'antd'
+import { useEffect } from 'react'
+import { Button, Modal, Tooltip } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   CalendarOutlined,
-  DollarOutlined,
   EditOutlined,
   HomeOutlined,
-  MoreOutlined,
   PlusOutlined,
   StarOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
-import { printHtml, pickData } from '@/api/helpers'
-import { useGetConfig } from '@/api/endpoints/config'
 import type { CustomerTreatment } from '@/api/models/customerTreatment'
-import type { Branch } from '@/api/models'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
-import { useBrandDateTime, useBrandRuntime } from '@/themeRuntime'
-import { objectKeySrc } from '@/hooks/useFileUrl'
-import { buildTreatmentInvoiceHtml } from '@/utils/invoicePrint'
+import { pickData } from '@/api/helpers'
+import { getGetTreatmentCustomersIdSessionsAdminQueryKey, useGetTreatmentCustomersIdSessionsAdmin } from '@/api/endpoints/treatment-sessions'
+import { useBrandDateTime } from '@/themeRuntime'
 import CustomerAvatar from '@/pages/Customers/components/CustomerAvatar'
 import DetailModal, {
   DetailCard,
@@ -29,7 +26,7 @@ import DetailModal, {
   type ChipTone,
   type DetailStat,
 } from '@/components/base/DetailModal'
-import { PAY_METHOD, QUOTA_LABEL, STATUS_META, bonusRemaining, sessionUsage, treatmentProgress, type PaymentRow } from './constants'
+import { PAY_METHOD, QUOTA_LABEL, STATUS_META, bonusRemaining, sessionUsage, treatmentProgress, type PaymentRow, type SessionRow } from './constants'
 import SessionTimeline from './SessionTimeline'
 import PointsHistoryPanel from './PointsHistoryPanel'
 
@@ -45,7 +42,6 @@ const STATUS_TONE: Record<string, ChipTone> = {
 interface TreatmentDetailModalProps {
   detail: CustomerTreatment | null
   detailLoading: boolean
-  payOpen: boolean
   detailTab: TreatmentDetailTab
   onTabChange: (tab: TreatmentDetailTab) => void
   profileName: (row: CustomerTreatment) => string
@@ -59,10 +55,9 @@ interface TreatmentDetailModalProps {
   isAdmin: boolean
   addingSessionId: string | null
   onAddSession: (row: CustomerTreatment) => void
-  onPay: (row: CustomerTreatment) => void
+  onPaySession: (row: CustomerTreatment, session: SessionRow) => void
   payments: PaymentRow[]
   payLoading: boolean
-  branches: Branch[]
   paymentMethodLabels: Record<string, string>
   supplementalInfo: { key: string; label: string; value: string | undefined }[]
   focusSessionId: string | undefined
@@ -80,7 +75,6 @@ interface TreatmentDetailModalProps {
 export default function TreatmentDetailModal({
   detail,
   detailLoading,
-  payOpen,
   detailTab,
   onTabChange,
   profileName,
@@ -94,10 +88,9 @@ export default function TreatmentDetailModal({
   isAdmin,
   addingSessionId,
   onAddSession,
-  onPay,
+  onPaySession,
   payments,
   payLoading,
-  branches,
   paymentMethodLabels,
   supplementalInfo,
   focusSessionId,
@@ -112,10 +105,20 @@ export default function TreatmentDetailModal({
   onClose,
 }: TreatmentDetailModalProps) {
   const { formatDateTime } = useBrandDateTime()
-  const brand = useBrandRuntime()
-  // Module hóa đơn tắt (config module.invoice) — ẩn nút In phiếu thay vì cho bấm lỗi
-  const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
-  const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
+  const queryClient = useQueryClient()
+  const ctId = detail?.id
+  // Nạp trạng thái buổi để khóa nút Hủy khi đã có buổi hoàn tất (quy tắc backend)
+  const sessionsQuery = useGetTreatmentCustomersIdSessionsAdmin(ctId ?? '', {
+    query: { enabled: !!ctId, staleTime: 30_000 },
+  })
+  const sessionRows = (pickData<SessionRow[] | undefined>(sessionsQuery.data) ?? []) as SessionRow[]
+  const hasCompletedSession = sessionRows.some((session) => session.status === 'completed')
+
+  useEffect(() => {
+    if (!ctId) return
+    void queryClient.invalidateQueries({ queryKey: getGetTreatmentCustomersIdSessionsAdminQueryKey(ctId) })
+  }, [ctId, sessionsRefreshKey, queryClient])
+
   if (!detail) return null
 
   const status = STATUS_META[detail.status ?? '']
@@ -125,11 +128,8 @@ export default function TreatmentDetailModal({
   // Hết hạn mức (tính cả buổi chưa hoàn tất) thì không cho tạo thêm — huỷ/xoá buổi chưa làm mới tạo lại được
   const canAddSession = canCreateSessions && detail.status === 'ACTIVE' && detail.can_add_session !== false
   const canEdit = canUpdate && detail.status !== 'CANCELLED'
-  const canCollect = canEdit && debt > 0
-  // CT-06: chỉ Admin được hủy gói liệu trình
-  const canCancel = isAdmin && canUpdate && detail.status === 'ACTIVE'
-  // INV-01 — In phiếu hóa đơn gói liệu trình (mở hộp thoại In của trình duyệt)
-  const canPrint = canReadPayments && invoiceEnabled
+  // CT-06: chỉ Admin được hủy gói liệu trình — đã có buổi hoàn tất thì khóa nút (quy tắc backend)
+  const canCancelBase = isAdmin && canUpdate && detail.status === 'ACTIVE'
   const phone = profilePhone?.(detail)
 
   const renderOverview = () => {
@@ -202,38 +202,20 @@ export default function TreatmentDetailModal({
     )
   }
 
-  const moreItems = [
-    ...(canPrint ? [{ key: 'print', label: 'In phiếu' }] : []),
-    ...(canCancel ? [{ key: 'cancel', label: 'Hủy liệu trình', danger: true }] : []),
-  ]
-  const onMore = (key: string) => {
-    if (key === 'print') {
-      // INV-01 — FE tự dựng phiếu từ data đã có (detail + payments + branches) rồi in bằng iframe ẩn
-      const branch = branches.find((b) => b.id === detail.branch_id)
-      printHtml(buildTreatmentInvoiceHtml({
-        treatment: detail,
-        payments,
-        branch,
-        brandName: brand.name,
-        logoUrl: objectKeySrc(brand.logoUrl),
-        methodLabels: { ...PAY_METHOD, ...paymentMethodLabels },
-      }))
-    }
-    if (key === 'cancel') {
-      Modal.confirm({
-        title: 'Hủy liệu trình này?',
-        okText: 'Hủy liệu trình',
-        okButtonProps: { danger: true },
-        cancelText: 'Không',
-        onOk: () => onCancelTreatment(detail),
-      })
-    }
+  const confirmCancel = () => {
+    Modal.confirm({
+      title: 'Hủy liệu trình này?',
+      okText: 'Hủy liệu trình',
+      okButtonProps: { danger: true },
+      cancelText: 'Không',
+      onOk: () => onCancelTreatment(detail),
+    })
   }
-  const hasFooter = moreItems.length > 0 || canEdit || canAddSession || canCollect
+  const hasFooter = canCancelBase || canEdit || canAddSession
 
   return (
     <DetailModal<TreatmentDetailTab>
-      open={!payOpen}
+      open={!!detail}
       onClose={onClose}
       navLabel="Mục chi tiết liệu trình"
       leading={<CustomerAvatar profile={{ ...(detail as { user?: object }).user, full_name: profileName(detail) } as never} size={52} />}
@@ -255,27 +237,26 @@ export default function TreatmentDetailModal({
       onTabChange={onTabChange}
       footer={hasFooter && (
         <>
-          {moreItems.length > 0 && (
-            <Dropdown menu={{ items: moreItems, onClick: ({ key }) => onMore(key) }} trigger={['click']} placement="topLeft">
-              <Button className="dm-footer-start dm-more" icon={<MoreOutlined />} aria-label="Thao tác khác" />
-            </Dropdown>
+          {canCancelBase && (
+            hasCompletedSession ? (
+              <Tooltip title="Đã có buổi hoàn tất, không thể hủy gói">
+                <Button danger disabled>Hủy liệu trình</Button>
+              </Tooltip>
+            ) : (
+              <Button danger onClick={confirmCancel}>Hủy liệu trình</Button>
+            )
           )}
           {/* CT-04 — Sửa số tiền (chưa thu tiền) / hạn sử dụng / ghi chú / custom fields */}
           {canEdit && <Button icon={<EditOutlined />} onClick={() => onEdit(detail)}>Sửa</Button>}
           {canAddSession && (
             <Button
-              type={canCollect ? 'default' : 'primary'}
+              type="primary"
               icon={<PlusOutlined />}
               disabled={addingSessionId !== null}
               loading={addingSessionId === detail.id}
               onClick={() => onAddSession(detail)}
             >
               1 buổi
-            </Button>
-          )}
-          {canCollect && (
-            <Button type="primary" icon={<DollarOutlined />} onClick={() => onPay(detail)}>
-              Thu tiền<span className="max-md:hidden"> ({formatMoney(debt)})</span>
             </Button>
           )}
         </>
@@ -296,6 +277,7 @@ export default function TreatmentDetailModal({
           refreshKey={sessionsRefreshKey}
           focusSessionId={focusSessionId}
           onFocusSessionHandled={onFocusSessionHandled}
+          onPaySession={canEdit ? (session) => onPaySession(detail, session) : undefined}
         />
       )}
       {tab === 'payments' && renderPayments()}

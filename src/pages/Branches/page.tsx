@@ -13,7 +13,7 @@ import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
 import { errorMessage, pickData } from '@/api/helpers'
 import type { Branch } from '@/api/models/branch'
 import type { BranchUpdate } from '@/api/models/branchUpdate'
-import { getGetBranchesNextCodeAdminQueryKey, getGetBranchesAdminQueryKey, useDeleteBranchesIdAdmin, useGetBranchesAdmin, useGetBranchesNextCodeAdmin, usePostBranchesAdmin, usePostBranchesIdActivateAdmin, usePostBranchesIdDeactivateAdmin, usePutBranchesIdAdmin } from '@/api/endpoints/branches'
+import { getGetBranchesNextCodeAdminQueryKey, getGetBranchesAdminQueryKey, getGetBranchesQueryKey, useDeleteBranchesIdAdmin, useGetBranchesAdmin, useGetBranchesNextCodeAdmin, usePostBranchesAdmin, usePostBranchesIdActivateAdmin, usePostBranchesIdDeactivateAdmin, usePutBranchesIdAdmin } from '@/api/endpoints/branches'
 import { usePostFilesAdmin } from '@/api/endpoints/files'
 import { fileSrc, registerUploadedFile, resolveFileSrc, useFileUrlMap } from '@/hooks/useFileUrl'
 import { Can, useAbility } from '@casl/react'
@@ -121,6 +121,7 @@ export default function Branches() {
   const rows = (pickData<Branch[]>(branchesQuery.data) ?? []) as Branch[]
 
   const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getGetBranchesQueryKey() })
     queryClient.invalidateQueries({ queryKey: getGetBranchesAdminQueryKey() })
     queryClient.invalidateQueries({ queryKey: getGetBranchesNextCodeAdminQueryKey() })
   }

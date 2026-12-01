@@ -38,7 +38,6 @@ const MODULE_LABELS: Record<string, string> = {
   'module.report': 'Báo cáo',
   'module.lucky_wheel': 'Vòng quay may mắn',
   'module.shop': 'Cửa hàng',
-  'module.shop_checkout': 'Thanh toán cửa hàng',
   'module.invoice': 'Hóa đơn',
 }
 
@@ -302,7 +301,7 @@ export default function BrandSettings() {
           {!canEdit ? (
             settingsQuery.isLoading ? <ReadOnlyLoading />
               : settingsQuery.isError ? <ReadOnlyError onRetry={() => void settingsQuery.refetch()} />
-              : <ReadOnlyBrandSettings settings={settings} runtime={runtime} />
+                : <ReadOnlyBrandSettings settings={settings} runtime={runtime} />
           ) : (
             <Spin spinning={settingsQuery.isLoading}>
               <Form form={form} layout="vertical" onFinish={save} disabled={!canEdit}>

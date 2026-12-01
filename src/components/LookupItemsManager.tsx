@@ -18,6 +18,23 @@ import { Can } from '@casl/react'
 
 type LookupItemWithColor = LookupItem & { color?: string | null }
 
+// Mã mục tự sinh từ nhãn: bỏ dấu, viết hoa, nối _; trùng thì thêm _2, _3…
+function codeFromLabel(label: string, existingCodes: string[]): string {
+  const base = label
+    .replace(/đ/gi, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40)
+  const seed = base || `MUC_${Date.now().toString(36).toUpperCase()}`
+  let code = seed
+  let n = 2
+  while (existingCodes.includes(code)) code = `${seed}_${n++}`
+  return code
+}
+
 function normalizeLookupColor(value: unknown): string | null {
   if (typeof value !== 'string' || !value.trim()) return null
   const color = value.trim()
@@ -75,7 +92,7 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
     try {
       const dto = { ...values, color: normalizeLookupColor(values.color) }
       if (editing) await putLookupItemsIdAdmin(editing.id, dto as unknown as PutLookupItemsIdAdminBody)
-      else await postLookupListsIdItemsAdmin(listId, dto as unknown as PostLookupListsIdItemsAdminBody)
+      else await postLookupListsIdItemsAdmin(listId, { ...dto, code: codeFromLabel(values.label, items.map((item) => item.code)) } as unknown as PostLookupListsIdItemsAdminBody)
       setOpen(false)
       message.success(editing ? 'Đã cập nhật mục chọn' : 'Đã thêm mục chọn')
       await load()
@@ -132,7 +149,7 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
         return (
     <>
       <div className="toolbar-row mb-4 flex flex-wrap items-center justify-between gap-2 max-lg:mb-3">
-        <Typography.Text type="secondary">Mã mục không đổi sau khi tạo. Mục đã dùng chỉ có thể ẩn.</Typography.Text>
+        <Typography.Text type="secondary">Mã mục tự sinh từ nhãn hiển thị và không đổi sau khi tạo. Mục đã dùng chỉ có thể ẩn.</Typography.Text>
         {canUpdate && <Button type="primary" className="keep-label max-md:w-full" icon={<PlusOutlined />} onClick={() => openEditor()}>Thêm mục</Button>}
       </div>
       {error && <Alert className="mb-4! max-lg:mb-3!" type="error" showIcon message="Không tải được mục trong danh mục" description={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />}
@@ -196,9 +213,11 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
         destroyOnHidden
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item name="code" label="Mã mục" rules={[{ required: true, message: 'Nhập mã mục' }, { max: 50 }]}>
-            <Input disabled={!!editing} maxLength={50} />
-          </Form.Item>
+          {editing && (
+            <Form.Item name="code" label="Mã mục">
+              <Input disabled />
+            </Form.Item>
+          )}
           <Form.Item name="label" label="Nhãn hiển thị" rules={[{ required: true, message: 'Nhập nhãn mục' }, { max: 100 }]}>
             <Input maxLength={100} />
           </Form.Item>

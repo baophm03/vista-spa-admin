@@ -36,6 +36,7 @@ import type {
   GetSessionsAdminParams,
   GetSessionsIdAdmin200,
   GetSessionsIdPhotosAdmin200,
+  GetSessionsIdProductVouchersAdmin200,
   GetSessionsIdProductsAdmin200,
   GetTreatmentCustomersIdSessionsAdmin200,
   InternalErrorResponse,
@@ -46,6 +47,8 @@ import type {
   PutSessionsIdAdmin200,
   PutSessionsIdCompleteAdmin200,
   PutSessionsIdDoneAdmin200,
+  PutSessionsIdPayAdmin200,
+  PutSessionsIdPayAdminBody,
   PutSessionsIdProductsAdmin200,
   PutSessionsIdReopenAdmin200,
   PutSessionsIdStartAdmin200,
@@ -1026,6 +1029,200 @@ export const usePutSessionsIdProductsAdmin = <TError = UnauthorizedResponse | Fo
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * GET /sessions/{id}/product-vouchers/admin. Trả ví voucher sản phẩm của khách kèm mức giảm áp lên các sản phẩm bán kèm của buổi.
+ * @summary Product vouchers of the customer evaluated for the session's sold products
+ */
+export const getSessionsIdProductVouchersAdmin = (
+    id: string,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetSessionsIdProductVouchersAdmin200>(
+      {url: `/sessions/${id}/product-vouchers/admin`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetSessionsIdProductVouchersAdminInfiniteQueryKey = (id?: string,) => {
+    return [
+    'infinite', `/sessions/${id}/product-vouchers/admin`
+    ] as const;
+    }
+
+export const getGetSessionsIdProductVouchersAdminQueryKey = (id?: string,) => {
+    return [
+    `/sessions/${id}/product-vouchers/admin`
+    ] as const;
+    }
+
+    
+export const getGetSessionsIdProductVouchersAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSessionsIdProductVouchersAdminInfiniteQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>> = ({ signal }) => getSessionsIdProductVouchersAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSessionsIdProductVouchersAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>
+export type GetSessionsIdProductVouchersAdminInfiniteQueryError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse
+
+
+export function useGetSessionsIdProductVouchersAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionsIdProductVouchersAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionsIdProductVouchersAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Product vouchers of the customer evaluated for the session's sold products
+ */
+
+export function useGetSessionsIdProductVouchersAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSessionsIdProductVouchersAdminInfiniteQueryOptions(id,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Product vouchers of the customer evaluated for the session's sold products
+ */
+export const prefetchGetSessionsIdProductVouchersAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSessionsIdProductVouchersAdminInfiniteQueryOptions(id,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetSessionsIdProductVouchersAdminQueryOptions = <TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSessionsIdProductVouchersAdminQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>> = ({ signal }) => getSessionsIdProductVouchersAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSessionsIdProductVouchersAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>>
+export type GetSessionsIdProductVouchersAdminQueryError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse
+
+
+export function useGetSessionsIdProductVouchersAdmin<TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionsIdProductVouchersAdmin<TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionsIdProductVouchersAdmin<TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Product vouchers of the customer evaluated for the session's sold products
+ */
+
+export function useGetSessionsIdProductVouchersAdmin<TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSessionsIdProductVouchersAdminQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Product vouchers of the customer evaluated for the session's sold products
+ */
+export const prefetchGetSessionsIdProductVouchersAdminQuery = async <TData = Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError = ForbiddenResponse | NotFoundResponse | InternalErrorResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionsIdProductVouchersAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSessionsIdProductVouchersAdminQueryOptions(id,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
  * **PH-01** — POST /sessions/{id}/photos/admin. Cần đăng nhập + `treatment_session.update_all`. Branch scope: users restricted to a single branch only see that branch's data. Body fields: `file_id`, `url`, `kind`, `caption`, `taken_at`.
  * @summary Manage treatment session photos
  */
@@ -1286,6 +1483,71 @@ export const prefetchGetSessionsIdPhotosAdminQuery = async <TData = Awaited<Retu
 
 
 /**
+ * PUT /sessions/{id}/pay/admin. Thanh toán theo từng buổi: chỉ buổi đã hoàn tất; số tiền = giá trị buổi (tối đa công nợ còn lại của gói).
+ * @summary Pay for a completed session
+ */
+export const putSessionsIdPayAdmin = (
+    id: string,
+    putSessionsIdPayAdminBody: PutSessionsIdPayAdminBody,
+ ) => {
+      
+      
+      return customInstance<PutSessionsIdPayAdmin200>(
+      {url: `/sessions/${id}/pay/admin`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putSessionsIdPayAdminBody
+    },
+      );
+    }
+  
+
+
+export const getPutSessionsIdPayAdminMutationOptions = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putSessionsIdPayAdmin>>, TError,{id: string;data: PutSessionsIdPayAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof putSessionsIdPayAdmin>>, TError,{id: string;data: PutSessionsIdPayAdminBody}, TContext> => {
+
+const mutationKey = ['putSessionsIdPayAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putSessionsIdPayAdmin>>, {id: string;data: PutSessionsIdPayAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putSessionsIdPayAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutSessionsIdPayAdminMutationResult = NonNullable<Awaited<ReturnType<typeof putSessionsIdPayAdmin>>>
+    export type PutSessionsIdPayAdminMutationBody = PutSessionsIdPayAdminBody
+    export type PutSessionsIdPayAdminMutationError = ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse
+
+    /**
+ * @summary Pay for a completed session
+ */
+export const usePutSessionsIdPayAdmin = <TError = ForbiddenResponse | NotFoundResponse | ConflictResponse | InternalErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putSessionsIdPayAdmin>>, TError,{id: string;data: PutSessionsIdPayAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putSessionsIdPayAdmin>>,
+        TError,
+        {id: string;data: PutSessionsIdPayAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPutSessionsIdPayAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * **SS-06** — PUT /sessions/{id}/done/admin (technician: in_progress → done). Cần đăng nhập + `treatment_session.done`.
  * @summary Mark a session as done
  */

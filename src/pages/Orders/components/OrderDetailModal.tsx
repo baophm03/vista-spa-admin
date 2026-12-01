@@ -1,18 +1,16 @@
-import { Button, Popconfirm, Table } from 'antd'
+import { Button, Modal, Popconfirm, Table, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
-import { EnvironmentOutlined, PhoneOutlined, PrinterOutlined, ShoppingOutlined, UserOutlined } from '@ant-design/icons'
-import { useAbility } from '@casl/react'
+import { DollarOutlined, EnvironmentOutlined, PhoneOutlined, PrinterOutlined, ShoppingOutlined, UserOutlined } from '@ant-design/icons'
 import DetailModal, { DetailCard, DetailChip, DetailEmpty, DetailField, DetailInfoRow, DetailNote, type ChipTone } from '@/components/base/DetailModal'
 import type { ProductOrderItem } from '@/api/models/productOrderItem'
-import type { Branch } from '@/api/models'
-import { useGetConfig } from '@/api/endpoints/config'
-import { printHtml, pickData } from '@/api/helpers'
-import { formatDateTime, useBrandRuntime } from '@/themeRuntime'
-import { objectKeySrc } from '@/hooks/useFileUrl'
-import { buildOrderInvoiceHtml } from '@/utils/invoicePrint'
+import { formatDateTime } from '@/themeRuntime'
+import { useOrderPrint } from './useOrderPrint'
 import {
   NEXT_ACTIONS,
+  PAYMENT_STATUS_META,
   STATUS_META,
+  orderDebt,
+  type OrderPaymentStatus,
   type ProductOrderRow,
   type ProductOrderStatus,
 } from './constants'
@@ -21,9 +19,8 @@ interface OrderDetailModalProps {
   detail: ProductOrderRow | null
   onClose: () => void
   isAdmin: boolean
-  /** Thông tin cơ sở cho header phiếu in — thiếu quyền BRANCH:READ_ALL thì mảng rỗng, phiếu vẫn in */
-  branches: Branch[]
-  onChangeStatus: (row: ProductOrderRow, status: ProductOrderStatus) => void
+  onChangeStatus: (row: ProductOrderRow, status: ProductOrderStatus, opts?: { refundConfirmed?: boolean; refundNote?: string }) => void
+  onPay: (row: ProductOrderRow) => void
   formatMoney: (value?: number | string | null) => string
 }
 
@@ -34,25 +31,36 @@ const STATUS_TONE: Record<ProductOrderStatus, ChipTone> = {
   CANCELLED: 'neutral',
 }
 
+const PAYMENT_TONE: Record<OrderPaymentStatus, ChipTone> = {
+  UNPAID: 'pending',
+  PARTIAL: 'primary',
+  PAID: 'success',
+}
+
 export default function OrderDetailModal({
   detail,
   onClose,
   isAdmin,
-  branches,
   onChangeStatus,
+  onPay,
   formatMoney,
 }: OrderDetailModalProps) {
-  // Module hóa đơn tắt (config module.invoice) — ẩn nút In phiếu thay vì cho bấm lỗi
-  const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
-  const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
-  const canPrint = useAbility().can('READ', 'INVOICE') && invoiceEnabled
-  const brand = useBrandRuntime()
+  const { canPrint, loading: printLoading, print } = useOrderPrint(!!detail)
   if (!detail) return null
 
   const status = (detail.status as ProductOrderStatus) ?? 'PENDING'
+  const paymentStatus = (detail.payment_status as OrderPaymentStatus) ?? 'UNPAID'
   const items = detail.items ?? []
   const subtotal = detail.subtotal_amount ?? items.reduce((sum, item) => sum + Number(item.subtotal ?? 0), 0)
   const discount = Number(detail.discount_amount ?? 0)
+  const paid = Number(detail.paid_amount ?? 0)
+  const debt = orderDebt(detail)
+  const payments = detail.payments ?? []
+  const refundedPayments = payments.filter((payment) => payment.refunded_at)
+  const wasRefunded = status === 'CANCELLED' && refundedPayments.length > 0
+  const canPay = isAdmin && status !== 'CANCELLED' && debt > 0
+  // Luồng "thu xong mới in": chỉ cho in lại phiếu khi đơn đã có tiền ghi nhận
+  const canReprint = canPrint && paid > 0
   const actions = isAdmin ? NEXT_ACTIONS[status] ?? [] : []
 
   const itemColumns: TableColumnsType<ProductOrderItem> = [
@@ -62,14 +70,19 @@ export default function OrderDetailModal({
     { title: 'Thành tiền', dataIndex: 'subtotal', width: 130, align: 'right', render: (v?: number | null) => <b>{formatMoney(v)}</b> },
   ]
 
-  const print = () => {
-    // INV-01 — FE tự dựng phiếu từ data đã có (detail kèm items + branches) rồi in bằng iframe ẩn
-    printHtml(buildOrderInvoiceHtml({
-      order: detail,
-      branch: branches.find((b) => b.id === detail.branch_id),
-      brandName: brand.name,
-      logoUrl: objectKeySrc(brand.logoUrl),
-    }))
+  const confirmCancel = () => {
+    if (paid > 0) {
+      Modal.confirm({
+        title: `Hủy đơn ${detail.code}?`,
+        content: `Đơn đã thu ${formatMoney(paid)}. Hủy đơn sẽ đánh dấu các khoản thu là "Đã hoàn tiền" — hoàn tiền cho khách trước khi xác nhận.`,
+        okText: 'Đã hoàn tiền — Hủy đơn',
+        okButtonProps: { danger: true },
+        cancelText: 'Đóng',
+        onOk: () => onChangeStatus(detail, 'CANCELLED', { refundConfirmed: true }),
+      })
+      return
+    }
+    onChangeStatus(detail, 'CANCELLED')
   }
 
   return (
@@ -82,22 +95,30 @@ export default function OrderDetailModal({
         <>
           <span className="dm-code">{detail.created_at ? formatDateTime(detail.created_at) : '—'}</span>
           <DetailChip tone={STATUS_TONE[status] ?? 'neutral'}>{STATUS_META[status]?.label ?? detail.status}</DetailChip>
+          {wasRefunded
+            ? <DetailChip tone="neutral">Đã hoàn tiền</DetailChip>
+            : <DetailChip tone={PAYMENT_TONE[paymentStatus] ?? 'neutral'}>{PAYMENT_STATUS_META[paymentStatus]?.label ?? detail.payment_status}</DetailChip>}
         </>
       )}
-      footer={(canPrint || actions.length > 0) && (
+      footer={(canReprint || canPay || actions.length > 0) && (
         <>
-          {canPrint && <Button className="dm-footer-start" icon={<PrinterOutlined />} onClick={print}>In phiếu</Button>}
+          {canReprint && <Button className="dm-footer-start" icon={<PrinterOutlined />} loading={printLoading} onClick={() => void print({ ...detail, status })}>In phiếu</Button>}
+          {canPay && <Button type="primary" ghost icon={<DollarOutlined />} onClick={() => onPay(detail)}>Thanh toán</Button>}
           {actions.map((action) => (
-            <Popconfirm
-              key={action.status}
-              title={`${action.label} đơn ${detail.code}?`}
-              okText={action.label}
-              cancelText="Đóng"
-              okButtonProps={action.danger ? { danger: true } : undefined}
-              onConfirm={() => void onChangeStatus(detail, action.status)}
-            >
-              <Button danger={action.danger} type={action.danger ? 'default' : 'primary'}>{action.label}</Button>
-            </Popconfirm>
+            action.status === 'CANCELLED' && paid > 0 ? (
+              <Button key={action.status} danger onClick={confirmCancel}>{action.label}</Button>
+            ) : (
+              <Popconfirm
+                key={action.status}
+                title={`${action.label} đơn ${detail.code}?`}
+                okText={action.label}
+                cancelText="Đóng"
+                okButtonProps={action.danger ? { danger: true } : undefined}
+                onConfirm={() => void onChangeStatus(detail, action.status)}
+              >
+                <Button danger={action.danger} type={action.danger ? 'default' : 'primary'}>{action.label}</Button>
+              </Popconfirm>
+            )
           ))}
         </>
       )}
@@ -158,7 +179,31 @@ export default function OrderDetailModal({
               </div>
             )}
             <div className="dm-summary-total"><span>Khách cần trả</span><span>{formatMoney(detail.total_amount)}</span></div>
+            <div><span>Đã thanh toán</span><span>{formatMoney(paid)}</span></div>
+            <div><span>Còn lại</span><b>{status === 'CANCELLED' ? formatMoney(0) : formatMoney(debt)}</b></div>
           </div>
+          {payments.length > 0 && (
+            <div className="dm-list" style={{ marginTop: 12 }}>
+              {payments.map((payment) => (
+                <div key={payment.id} className="dm-list-item">
+                  <div className="dm-list-main">
+                    <div className="dm-value">
+                      {payment.method}{payment.cashier_name ? ` · ${payment.cashier_name}` : ''}
+                      {payment.refunded_at && (
+                        <Tag color="default" style={{ marginLeft: 8 }}>Đã hoàn tiền</Tag>
+                      )}
+                    </div>
+                    <div className="dm-label">
+                      {formatDateTime(payment.paid_at)}
+                      {payment.note ? ` · ${payment.note}` : ''}
+                      {payment.refunded_at ? ` · Hoàn tiền ${formatDateTime(payment.refunded_at)}${payment.refund_note ? ` · ${payment.refund_note}` : ''}` : ''}
+                    </div>
+                  </div>
+                  <span className="dm-amount" style={payment.refunded_at ? { textDecoration: 'line-through' } : undefined}>{formatMoney(payment.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </DetailCard>
       </div>
     </DetailModal>

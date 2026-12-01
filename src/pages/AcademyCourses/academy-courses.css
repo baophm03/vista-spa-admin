@@ -4,8 +4,7 @@
 }
 
 .academy-course-select-grid,
-.academy-course-pricing-grid,
-.academy-course-dates-grid {
+.academy-course-pricing-grid {
   display: grid;
   min-width: 0;
   column-gap: 16px;
@@ -16,11 +15,8 @@
 }
 
 .academy-course-pricing-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.academy-course-dates-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* auto-fit: 2 trường khi tạo mới, đủ 3 cột khi sửa (có Trạng thái) */
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }
 
 .academy-course-form .ant-form-item {
@@ -30,25 +26,6 @@
 .academy-course-list {
   width: 100%;
   min-width: 0;
-}
-
-.academy-course-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.academy-course-cover {
-  flex: 0 0 44px;
-  object-fit: cover;
-  border-radius: 6px;
-}
-
-.academy-course-name-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {
@@ -88,14 +65,6 @@
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
-  }
-
-  .academy-course-list .academy-course-name {
-    width: 100%;
-  }
-
-  .academy-course-list .academy-course-name-text {
-    flex: 1 1 auto;
   }
 
   .academy-course-list .mobile-card-row,
@@ -199,10 +168,6 @@
   .academy-course-select-grid .academy-course-branch-field,
   .academy-course-pricing-grid .academy-course-tuition-field {
     grid-column: 1 / -1;
-  }
-
-  .academy-course-dates-grid {
-    column-gap: 12px;
   }
 
   .academy-course-form .ant-form-item-label > label {

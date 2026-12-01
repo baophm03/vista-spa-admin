@@ -118,7 +118,8 @@ export const menuItems: MenuItem[] = [
       { key: '/settings/lookups', icon: createElement(AppstoreOutlined), label: 'Danh mục chọn', permission: { action: 'READ', subject: 'LOOKUP' }, hideForKtv: true, hideForReceptionist: true },
       { key: '/settings/brand', icon: createElement(SettingOutlined), label: 'Thương hiệu', permission: { action: 'READ', subject: 'SETTING' }, brandReadForStaff: true },
       { key: '/settings/system', icon: createElement(SettingOutlined), label: 'Cài đặt hệ thống', permission: { action: 'READ', subject: 'SETTING' } },
-      { key: '/settings/integrations', icon: createElement(SettingOutlined), label: 'Tích hợp dịch vụ', permission: { action: 'UPDATE', subject: 'SETTING' } },
+      // Tạm ẩn khỏi sidebar — route vẫn còn trong App.tsx
+      // { key: '/settings/integrations', icon: createElement(SettingOutlined), label: 'Tích hợp dịch vụ', permission: { action: 'UPDATE', subject: 'SETTING' } },
       { key: '/notification-templates', icon: createElement(BellOutlined), label: 'Mẫu thông báo', permission: { action: 'READ', subject: 'NOTIFICATION_TEMPLATE' }, receptionistOrAdminOnly: true },
       { key: '/notifications', icon: createElement(BellOutlined), label: 'Thông báo', permission: { action: 'READ', subject: 'NOTIFICATION' } },
       { key: '/roles', icon: createElement(SafetyOutlined), label: 'Phân quyền', permission: { action: 'MANAGE', subject: 'PERMISSION' } },
