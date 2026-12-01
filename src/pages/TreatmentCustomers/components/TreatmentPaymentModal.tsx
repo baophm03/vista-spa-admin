@@ -59,6 +59,8 @@ interface TreatmentPaymentModalProps {
   /** Giá trị buổi đang thanh toán và số tiền phải thu sau ưu đãi (chỉ dùng khi sessionMode) */
   sessionValue?: number
   sessionPayable?: number
+  /** Số tiền đã thu của buổi này (thanh toán một phần) — > 0 thì khóa ưu đãi, chỉ thu phần còn lại */
+  sessionPaid?: number
   /** Phần tiền buổi (chưa gồm sản phẩm) sau ưu đãi gói */
   sessionServicePayable?: number
   productPromo?: SessionProductPromoProps
@@ -119,12 +121,17 @@ export default function TreatmentPaymentModal({
   sessionMode,
   sessionValue = 0,
   sessionPayable = 0,
+  sessionPaid = 0,
   sessionServicePayable = 0,
   productPromo,
   onPrint,
   onCancel,
   onOk,
 }: TreatmentPaymentModalProps) {
+  // Thanh toán một phần: ưu đãi chỉ áp ở lần thu đầu, các lần sau chỉ thu phần còn lại
+  const promoLocked = sessionMode && sessionPaid > 0
+  const sessionRemaining = Math.max(sessionPayable - sessionPaid, 0)
+  const amountValue = Number(Form.useWatch('amount', form) ?? 0)
   const promoItems = [
     ...(canReadDiscount ? [{
       key: 'manual' as const,
@@ -281,6 +288,7 @@ export default function TreatmentPaymentModal({
               muted={sessionValue - sessionServicePayable <= 0}
             />
             <BillRow label="Thành tiền buổi" value={formatMoney(sessionServicePayable)} strong />
+            {sessionPaid > 0 && <BillRow label="Đã thanh toán" value={`-${formatMoney(sessionPaid)}`} muted />}
             {productPromo && productPromo.items.length > 0 && (
               <>
                 <div style={{ borderTop: '1px dashed #d9d9d9', margin: '6px 0 2px' }} />
@@ -316,7 +324,7 @@ export default function TreatmentPaymentModal({
         )}
       </Space>
       <div style={{ borderTop: '1px dashed #d9d9d9', margin: isMobile ? '8px 0' : '12px 0', paddingTop: isMobile ? 8 : 12 }}>
-        <BillRow label={sessionMode ? 'Cần thanh toán' : 'Còn lại'} value={formatMoney(sessionMode ? sessionPayable : remainingAmount)} strong />
+        <BillRow label={sessionMode ? 'Cần thanh toán' : 'Còn lại'} value={formatMoney(sessionMode ? sessionRemaining : remainingAmount)} strong />
       </div>
       {promoRow?.points_used ? (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -331,6 +339,7 @@ export default function TreatmentPaymentModal({
       className="treatment-form-modal"
       title={sessionMode ? 'Thanh toán buổi' : 'Ghi nhận thanh toán'}
       open={open}
+      zIndex={1050}
       onCancel={onCancel}
       onOk={onOk}
       okText="Thanh toán"
@@ -343,27 +352,43 @@ export default function TreatmentPaymentModal({
         </>
       )}
       confirmLoading={submitting}
-      okButtonProps={{ disabled: lookupLoading || !!lookupError || activePaymentMethods.length === 0 }}
+      okButtonProps={{ disabled: lookupLoading || !!lookupError || activePaymentMethods.length === 0 || (sessionMode && amountValue > sessionRemaining) }}
       width={isMobile ? 'calc(100vw - 24px)' : 'min(880px, calc(100vw - 24px))'}
     >
       <div style={{ display: 'flex', gap: isMobile ? 12 : 20, alignItems: 'stretch', flexDirection: isMobile ? 'column' : 'row' }}>
         {isMobile && billPanel}
         <div style={{ flex: 1, minWidth: 0 }}>
-          {sessionMode && promoItems.length > 0 && (
+          {sessionMode && !promoLocked && promoItems.length > 0 && (
             <Typography.Text strong className="mb-1 block">Ưu đãi cho buổi điều trị</Typography.Text>
           )}
-          {promoItems.length > 0 && (
+          {!promoLocked && promoItems.length > 0 && (
             <Tabs
               activeKey={promoTab}
               onChange={(key) => onPromoTabChange(key as PromoTab)}
               items={promoItems}
             />
           )}
-          {sessionMode && productPromo && <SessionProductPromo {...productPromo} />}
+          {sessionMode && !promoLocked && productPromo && <SessionProductPromo {...productPromo} />}
           <Form form={form} layout="vertical">
             {lookupError && <Alert type="error" showIcon message="Không thể ghi nhận thanh toán" description={lookupError} className="mb-4! max-lg:mb-3!" />}
-            <Form.Item name="amount" label="Số tiền" rules={[{ required: true, message: 'Nhập số tiền' }]}>
-              <InputNumber min={1} step={50000} suffix={currencySymbol} className="w-full!" disabled={sessionMode} />
+            <Form.Item
+              name="amount"
+              label="Số tiền"
+              rules={[{ required: true, message: 'Nhập số tiền' }]}
+              validateStatus={sessionMode && amountValue > sessionRemaining ? 'error' : undefined}
+              help={sessionMode && amountValue > sessionRemaining ? 'Vượt quá số tiền còn lại của buổi' : undefined}
+              extra={sessionMode && amountValue > 0 && amountValue < sessionRemaining
+                ? `Thanh toán lần này ${formatMoney(amountValue)} — sau đó buổi còn lại ${formatMoney(sessionRemaining - amountValue)}.`
+                : undefined}
+            >
+              <InputNumber
+                min={1}
+                max={sessionMode ? sessionRemaining : undefined}
+                step={50000}
+                suffix={currencySymbol}
+                className="w-full!"
+                disabled={sessionMode && sessionRemaining <= 0}
+              />
             </Form.Item>
             {lookupLoading ? (
               <TreatmentLoading label="Đang tải phương thức thanh toán" count={1} />

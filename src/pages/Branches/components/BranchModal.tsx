@@ -66,8 +66,8 @@ export default function BranchModal({
         <Form.Item name="address" label="Địa chỉ" rules={[{ max: 500, message: 'Địa chỉ tối đa 500 ký tự' }]}>
           <Input.TextArea rows={3} maxLength={500} />
         </Form.Item>
-        <Form.Item name="phone" label="Số điện thoại" rules={[{ max: 20, message: 'Số điện thoại tối đa 20 ký tự' }]}>
-          <Input maxLength={20} inputMode="tel" autoComplete="tel" />
+        <Form.Item name="phone" label="Số điện thoại" rules={[{ max: 100, message: 'Số điện thoại tối đa 100 ký tự' }]}>
+          <Input maxLength={100} inputMode="tel" autoComplete="tel" />
         </Form.Item>
         <Form.Item name="image_file_id" hidden><Input /></Form.Item>
         <Form.Item label="Ảnh cơ sở" extra="Ảnh đại diện hiển thị trên app cho khách khi chọn cơ sở.">

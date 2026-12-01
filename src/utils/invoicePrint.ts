@@ -52,6 +52,8 @@ interface InvoiceDocument {
   /** Tên thương hiệu — dùng khi không có thông tin cơ sở */
   brandName: string
   date?: string | Date | null
+  /** Số hóa đơn hiển thị dưới tiêu đề */
+  code?: string | null
   /** Phần thân phiếu (bảng thông tin khách, hàng hóa, tổng tiền…) — đã escape */
   body: string
 }
@@ -101,6 +103,7 @@ function renderInvoiceDocument(doc: InvoiceDocument): string {
 	.kv td { color: #000; font-weight: 700; }
 	.kv td:first-child { width: 40%; padding-right: 8px; }
 	.kv td:last-child { text-align: right; }
+	.info { font-size: 12px; font-weight: 700; line-height: 1.5; margin: 6px 0; overflow-wrap: anywhere; }
 	.items th { white-space: nowrap; }
 	.items th:first-child, .items td:first-child { width: 12%; }
 	.items th:last-child, .items td:last-child { width: 30%; }
@@ -124,6 +127,7 @@ ${doc.logoUrl ? `<img class="logo" src="${esc(doc.logoUrl)}" alt="" />` : ''}
 	${phones.length ? `<div>ĐT: ${esc(phones.join(' - '))}</div>` : ''}
 </div>
 <div class="title">${esc(doc.title)}</div>
+${doc.code ? `<p class="date">Số HĐ: ${esc(doc.code)}</p>` : ''}
 ${dateParts.length ? `<p class="date">Ngày ${datePart('day')} tháng ${datePart('month')} năm ${datePart('year')}</p>` : ''}
 ${doc.body}
 <p class="thanks">Xin cảm ơn Quý khách và hẹn gặp lại!</p>
@@ -184,11 +188,10 @@ export function buildTreatmentInvoiceHtml(input: TreatmentInvoiceInput): string 
   const warrantyText = String(snapshot.warranty_text ?? '').trim()
   const hasWarranty = t.package_type?.has_warranty === true
 
-  const body = `<table class="kv">
-	<tr><td>Họ và tên:</td><td><b>${esc(customerName || 'Chưa có tên')}</b></td></tr>
-	<tr><td>Số điện thoại:</td><td>${esc(profile.phone || '—')}</td></tr>
-	<tr><td>Hạng thành viên:</td><td>${esc(profile.membership?.card_rank?.name?.trim() || '—')}</td></tr>
-</table>
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((customerName || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((profile.membership?.card_rank?.name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
 <table class="items">
 	<thead><tr><th>STT</th><th>Sản phẩm / Dịch vụ</th><th class="num">Thành tiền</th></tr></thead>
 	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(gross)}</td></tr></tbody>
@@ -201,14 +204,14 @@ export function buildTreatmentInvoiceHtml(input: TreatmentInvoiceInput): string 
 	<tr><td>Còn lại:</td><td class="num">${money(remaining)}</td></tr>
 	<tr><td>Tổng công nợ:</td><td class="num">${money(remaining)}</td></tr>
 </table>
-${paymentQr(remaining > 0 && t.status !== 'CANCELLED')}
+${paymentQr(t.status !== 'CANCELLED')}
 ${hasWarranty && warrantyText ? `<div class="title">Cam kết bảo hành</div><div class="terms">${esc(warrantyText)}</div>` : ''}
 `
 
   return renderInvoiceDocument({
     pageTitle: `Phiếu in — ${customerName || 'Khách hàng'} — ${itemName === '—' ? 'Gói liệu trình' : itemName}`,
     logoUrl: input.logoUrl,
-    title: 'Phiếu thanh toán',
+    title: 'Hóa đơn bán hàng',
     branches: input.branches,
     brandName: input.brandName,
     date: t.created_at,
@@ -267,11 +270,10 @@ export function buildSessionInvoiceHtml(input: SessionInvoiceInput): string {
     })
     .join('')
 
-  const body = `<table class="kv">
-	<tr><td>Họ và tên:</td><td><b>${esc(customerName || 'Chưa có tên')}</b></td></tr>
-	<tr><td>Số điện thoại:</td><td>${esc(profile.phone || '—')}</td></tr>
-	<tr><td>Hạng thành viên:</td><td>${esc(profile.membership?.card_rank?.name?.trim() || '—')}</td></tr>
-</table>
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((customerName || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((profile.membership?.card_rank?.name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
 <table class="items">
 	<thead><tr><th>STT</th><th>Sản phẩm / Dịch vụ</th><th class="num">Thành tiền</th></tr></thead>
 	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(amount)}</td></tr>${productRows}</tbody>
@@ -291,10 +293,78 @@ ${paymentQr(t.status !== 'CANCELLED')}
   return renderInvoiceDocument({
     pageTitle: `Phiếu in — ${customerName || 'Khách hàng'} — ${itemName}`,
     logoUrl: input.logoUrl,
-    title: 'Phiếu thanh toán',
+    title: 'Hóa đơn bán hàng',
     branches: input.branches,
     brandName: input.brandName,
     date: input.session.paid_at ?? input.session.completed_at ?? t.created_at,
+    body,
+  })
+}
+
+interface RegistrationInvoiceInput {
+  /** Đăng ký khóa học từ GET /academy/registrations/admin */
+  registration: {
+    status?: string | null
+    full_name?: string | null
+    created_at?: string | null
+    tuition_before_discount?: number | string | null
+    final_tuition?: number | string | null
+    paid_amount?: number | string | null
+    course?: { name?: string | null } | null
+    user?: { membership?: { card_rank?: { name?: string | null } | null } | null } | null
+  }
+  branches: InvoiceBranchInfo[]
+  brandName: string
+  logoUrl: string | null
+}
+
+/** Phiếu thanh toán đăng ký khóa học — y hệt mẫu hóa đơn đơn hàng (khóa học là 1 dòng hàng, SL 1) */
+export function buildRegistrationInvoiceHtml(input: RegistrationInvoiceInput): string {
+  const data = input.registration
+  const total = Number(data.final_tuition) || 0
+  const subtotal = Number(data.tuition_before_discount) || total
+  // Chiết khấu gộp giảm trực tiếp + voucher, giống đơn hàng chỉ in một dòng chiết khấu
+  const discount = Math.max(subtotal - total, 0)
+  const paid = Math.min(Number(data.paid_amount) || 0, total)
+  const remaining = data.status === 'CANCELLED' ? 0 : Math.max(total - paid, 0)
+
+  const num = (value: unknown) => (Number(value) || 0).toLocaleString('en-US')
+  const hasPayment = paid > 0
+
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((data.full_name || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((data.user?.membership?.card_rank?.name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
+<table class="items">
+	<thead><tr><th>TT</th><th>Dịch vụ</th><th class="num">Đơn giá</th><th>SL</th><th class="num">Thành tiền</th></tr></thead>
+	<tbody>
+		<tr>
+			<td>1</td>
+			<td><b>Khóa học</b><div style="margin-top:2px;color:#555">${esc(data.course?.name?.trim() || '—')}</div></td>
+			<td class="num">${num(subtotal)}</td>
+			<td style="text-align:center">1</td>
+			<td class="num">${num(subtotal)}</td>
+		</tr>
+	</tbody>
+</table>
+<table class="summary">
+	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
+	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
+	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
+	<tr><td>Còn lại:</td><td class="num">${num(remaining)}</td></tr>
+	<tr><td>Tổng công nợ:</td><td class="num">${num(remaining)}</td></tr>` : ''}
+</table>
+${paymentQr(data.status !== 'CANCELLED')}
+`
+
+  return renderInvoiceDocument({
+    pageTitle: `Hóa đơn bán hàng — ${data.full_name || 'Khách hàng'}`,
+    logoUrl: input.logoUrl,
+    title: 'Hóa đơn bán hàng',
+    branches: input.branches,
+    brandName: input.brandName,
+    date: data.created_at,
     body,
   })
 }
@@ -303,15 +373,18 @@ interface OrderInvoiceInput {
   /** ProductOrderRow từ GET /product-orders/admin (kèm items) */
   order: {
     status?: string | null
+    code?: string | null
     customer_name?: string | null
     phone?: string | null
     address?: string | null
     note?: string | null
+    user?: { membership?: { card_rank?: { name?: string | null } | null } | null } | null
     created_at?: string | null
     subtotal_amount?: number | null
     discount_amount?: number | null
     voucher_title_snapshot?: string | null
     total_amount?: number | null
+    paid_amount?: number | null
     items?: InvoiceItemLike[] | null
   }
   branches: InvoiceBranchInfo[]
@@ -326,38 +399,41 @@ export function buildOrderInvoiceHtml(input: OrderInvoiceInput): string {
   const subtotal = Number(data.subtotal_amount) || items.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0)
   const discount = Number(data.discount_amount) || 0
   const total = Number(data.total_amount) || 0
-  const remaining = data.status === 'PENDING' || data.status === 'CONFIRMED' ? total : 0
+  const paid = Math.min(Number(data.paid_amount) || 0, total)
+  const remaining = data.status === 'CANCELLED' ? 0 : Math.max(total - paid, 0)
 
+  const num = (value: unknown) => (Number(value) || 0).toLocaleString('en-US')
+  const hasPayment = paid > 0
   const itemRows = items
     .map(
       (item, index) => `
 		<tr>
 			<td>${index + 1}</td>
-			<td><b>${esc(item.product_name || 'Sản phẩm')}</b><br />${esc(item.qty ?? 0)} × ${money(item.price)}</td>
-			<td class="num">${money(item.subtotal)}</td>
+			<td><b>${esc(item.product_name || 'Sản phẩm')}</b></td>
+			<td class="num">${num(item.price)}</td>
+			<td style="text-align:center">${esc(item.qty ?? 0)}</td>
+			<td class="num">${num(item.subtotal)}</td>
 		</tr>`,
     )
     .join('')
 
-  const body = `<table class="kv">
-	<tr><td>Khách hàng:</td><td><b>${esc(data.customer_name || 'Chưa có tên')}</b></td></tr>
-	<tr><td>Số điện thoại:</td><td>${esc(data.phone || '—')}</td></tr>
-	${data.address ? `<tr><td>Địa chỉ:</td><td>${esc(data.address)}</td></tr>` : ''}
-	${data.note ? `<tr><td>Ghi chú:</td><td>${esc(data.note)}</td></tr>` : ''}
-</table>
+  const body = `<div class="info">
+	<div>Khách hàng: ${esc((data.customer_name || 'Chưa có tên').toLocaleUpperCase('vi-VN'))}</div>
+	<div>Hạng thành viên: ${esc((data.user?.membership?.card_rank?.name?.trim() || '—').toLocaleUpperCase('vi-VN'))}</div>
+</div>
 <table class="items">
-	<thead><tr><th>STT</th><th>Sản phẩm / Dịch vụ</th><th class="num">Thành tiền</th></tr></thead>
-	<tbody>${itemRows || '<tr><td>—</td><td>Đơn hàng chưa có sản phẩm</td><td class="num">' + money(0) + '</td></tr>'}</tbody>
+	<thead><tr><th>TT</th><th>Sản phẩm</th><th class="num">Đơn giá</th><th>SL</th><th class="num">Thành tiền</th></tr></thead>
+	<tbody>${itemRows || '<tr><td>—</td><td colspan="4">Đơn hàng chưa có sản phẩm</td></tr>'}</tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${money(subtotal)}</td></tr>
-	<tr><td>${data.voucher_title_snapshot ? `Chiết khấu (${esc(data.voucher_title_snapshot)}):` : discountLabel(discount, subtotal)}</td><td class="num">${money(discount)}</td></tr>
-	<tr><td>Tổng thanh toán:</td><td class="num">${money(total)}</td></tr>
-	<tr><td>Đã thanh toán:</td><td class="num">${money(data.status === 'COMPLETED' ? total : 0)}</td></tr>
-	<tr><td>Còn lại:</td><td class="num">${money(remaining)}</td></tr>
-	<tr><td>Tổng công nợ:</td><td class="num">${money(remaining)}</td></tr>
+	<tr><td>Tổng tiền hàng:</td><td class="num">${num(subtotal)}</td></tr>
+	<tr><td>${discountLabel(discount, subtotal).replace(/:$/, ' :')}</td><td class="num">${num(discount)}</td></tr>
+	<tr><td>Tổng thanh toán:</td><td class="num">${num(total)}</td></tr>
+	${hasPayment ? `<tr><td>Đã thanh toán:</td><td class="num">${num(paid)}</td></tr>
+	<tr><td>Còn lại:</td><td class="num">${num(remaining)}</td></tr>
+	<tr><td>Tổng công nợ:</td><td class="num">${num(remaining)}</td></tr>` : ''}
 </table>
-${paymentQr(remaining > 0)}
+${paymentQr(data.status !== 'CANCELLED')}
 `
 
   return renderInvoiceDocument({

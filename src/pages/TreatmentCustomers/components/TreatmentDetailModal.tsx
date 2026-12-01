@@ -1,4 +1,6 @@
-import { Button, Modal } from 'antd'
+import { useEffect } from 'react'
+import { Button, Modal, Tooltip } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   CalendarOutlined,
   EditOutlined,
@@ -9,6 +11,8 @@ import {
 } from '@ant-design/icons'
 import type { CustomerTreatment } from '@/api/models/customerTreatment'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
+import { pickData } from '@/api/helpers'
+import { getGetTreatmentCustomersIdSessionsAdminQueryKey, useGetTreatmentCustomersIdSessionsAdmin } from '@/api/endpoints/treatment-sessions'
 import { useBrandDateTime } from '@/themeRuntime'
 import CustomerAvatar from '@/pages/Customers/components/CustomerAvatar'
 import DetailModal, {
@@ -38,7 +42,6 @@ const STATUS_TONE: Record<string, ChipTone> = {
 interface TreatmentDetailModalProps {
   detail: CustomerTreatment | null
   detailLoading: boolean
-  payOpen: boolean
   detailTab: TreatmentDetailTab
   onTabChange: (tab: TreatmentDetailTab) => void
   profileName: (row: CustomerTreatment) => string
@@ -72,7 +75,6 @@ interface TreatmentDetailModalProps {
 export default function TreatmentDetailModal({
   detail,
   detailLoading,
-  payOpen,
   detailTab,
   onTabChange,
   profileName,
@@ -103,6 +105,20 @@ export default function TreatmentDetailModal({
   onClose,
 }: TreatmentDetailModalProps) {
   const { formatDateTime } = useBrandDateTime()
+  const queryClient = useQueryClient()
+  const ctId = detail?.id
+  // Nạp trạng thái buổi để khóa nút Hủy khi đã có buổi hoàn tất (quy tắc backend)
+  const sessionsQuery = useGetTreatmentCustomersIdSessionsAdmin(ctId ?? '', {
+    query: { enabled: !!ctId, staleTime: 30_000 },
+  })
+  const sessionRows = (pickData<SessionRow[] | undefined>(sessionsQuery.data) ?? []) as SessionRow[]
+  const hasCompletedSession = sessionRows.some((session) => session.status === 'completed')
+
+  useEffect(() => {
+    if (!ctId) return
+    void queryClient.invalidateQueries({ queryKey: getGetTreatmentCustomersIdSessionsAdminQueryKey(ctId) })
+  }, [ctId, sessionsRefreshKey, queryClient])
+
   if (!detail) return null
 
   const status = STATUS_META[detail.status ?? '']
@@ -112,8 +128,8 @@ export default function TreatmentDetailModal({
   // Hết hạn mức (tính cả buổi chưa hoàn tất) thì không cho tạo thêm — huỷ/xoá buổi chưa làm mới tạo lại được
   const canAddSession = canCreateSessions && detail.status === 'ACTIVE' && detail.can_add_session !== false
   const canEdit = canUpdate && detail.status !== 'CANCELLED'
-  // CT-06: chỉ Admin được hủy gói liệu trình
-  const canCancel = isAdmin && canUpdate && detail.status === 'ACTIVE'
+  // CT-06: chỉ Admin được hủy gói liệu trình — đã có buổi hoàn tất thì khóa nút (quy tắc backend)
+  const canCancelBase = isAdmin && canUpdate && detail.status === 'ACTIVE'
   const phone = profilePhone?.(detail)
 
   const renderOverview = () => {
@@ -195,11 +211,11 @@ export default function TreatmentDetailModal({
       onOk: () => onCancelTreatment(detail),
     })
   }
-  const hasFooter = canCancel || canEdit || canAddSession
+  const hasFooter = canCancelBase || canEdit || canAddSession
 
   return (
     <DetailModal<TreatmentDetailTab>
-      open={!payOpen}
+      open={!!detail}
       onClose={onClose}
       navLabel="Mục chi tiết liệu trình"
       leading={<CustomerAvatar profile={{ ...(detail as { user?: object }).user, full_name: profileName(detail) } as never} size={52} />}
@@ -221,7 +237,15 @@ export default function TreatmentDetailModal({
       onTabChange={onTabChange}
       footer={hasFooter && (
         <>
-          {canCancel && <Button danger className="dm-footer-start" onClick={confirmCancel}>Hủy liệu trình</Button>}
+          {canCancelBase && (
+            hasCompletedSession ? (
+              <Tooltip title="Đã có buổi hoàn tất, không thể hủy gói">
+                <Button danger disabled>Hủy liệu trình</Button>
+              </Tooltip>
+            ) : (
+              <Button danger onClick={confirmCancel}>Hủy liệu trình</Button>
+            )
+          )}
           {/* CT-04 — Sửa số tiền (chưa thu tiền) / hạn sử dụng / ghi chú / custom fields */}
           {canEdit && <Button icon={<EditOutlined />} onClick={() => onEdit(detail)}>Sửa</Button>}
           {canAddSession && (

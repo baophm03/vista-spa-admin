@@ -18,6 +18,8 @@ interface RowActionsMenuProps {
   items: RowActionItem[]
   onSelect: (key: string) => void
   dropdownOnly?: boolean
+  /** Gom mọi hành động vào menu nhưng nút chỉ là 3 chấm nhỏ, không nhãn. */
+  compact?: boolean
   disabled?: boolean
   ariaLabel?: string
 }
@@ -36,10 +38,11 @@ function isViewAction(item: RowActionItem): boolean {
  *  - Mọi hành động còn lại gom vào nút chấm chấm (dropdown) để cột
  *    Hành động luôn gọn (~64px), không bị tràn khi bảng nhiều cột.
  *  Tự chặn click lan lên dòng (onRow). */
-export default function RowActionsMenu({ items, onSelect, dropdownOnly = false, disabled, ariaLabel }: RowActionsMenuProps) {
+export default function RowActionsMenu({ items, onSelect, dropdownOnly = false, compact = false, disabled, ariaLabel }: RowActionsMenuProps) {
   if (items.length === 0) return null
-  const viewItems = dropdownOnly ? [] : items.filter(isViewAction)
-  const rest = dropdownOnly ? items : items.filter((item) => !isViewAction(item))
+  const allInMenu = dropdownOnly || compact
+  const viewItems = allInMenu ? [] : items.filter(isViewAction)
+  const rest = allInMenu ? items : items.filter((item) => !isViewAction(item))
   const plain = rest.filter((item) => typeof item.key === 'string')
   if (viewItems.length === 0 && rest.length === 0) return null
 

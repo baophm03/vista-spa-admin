@@ -29,7 +29,7 @@ import type { VoucherCustomerRow, VoucherCategoryRow } from '@/pages/Vouchers/co
 /** Đánh dấu voucher đã dùng khi staff áp vào gói lúc thanh toán. BE có PATCH
  * /treatment-package-voucher-customers/{id}/admin (voucherCustomerItem factory) nhưng
  * route chưa khai báo @openapi nên orval chưa sinh ra — giữ raw call với URL /admin mới. */
-async function useVoucherCustomer(_category: 'treatment-package', assignmentId: string) {
+async function markVoucherCustomerUsed(_category: 'treatment-package', assignmentId: string) {
   await apiClient.patch(`/treatment-package-voucher-customers/${assignmentId}/admin`, { status: 'USED' })
 }
 import { usePostTreatmentCustomersIdManualDiscountAdmin } from '@/api/endpoints/discounts'
@@ -501,22 +501,32 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         return
       }
       if (paySession) {
-        // Thanh toán theo buổi: BE tính số tiền của buổi (theo tỷ lệ sau ưu đãi, tối đa công nợ)
+        // Thanh toán theo buổi: BE tính số tiền của buổi (theo tỷ lệ sau ưu đãi, tối đa công nợ); cho thu một phần
         if (productPromoMode === 'voucher' && productVoucherSel && !selectedProductVoucher?.eligible) {
           message.error('Voucher sản phẩm không áp dụng được')
           return
         }
-        await apiClient({
+        if (Number(values.amount) > sessionRemaining) {
+          message.error('Số tiền vượt quá số còn lại của buổi')
+          return
+        }
+        const response = await apiClient({
           url: `/sessions/${paySession.id}/pay/admin`,
           method: 'PUT',
           data: {
+            amount: Number(values.amount),
             method: values.method,
             note: values.note,
             ...(productPromoMode === 'manual' && productDiscount > 0 ? { product_discount: { mode: productManualType, value: Number(productManualValue) } } : {}),
             ...(productPromoMode === 'voucher' && selectedProductVoucher?.eligible ? { product_voucher: { source: selectedProductVoucher.source, ref_id: selectedProductVoucher.ref_id } } : {}),
           },
         })
-        message.success(`Đã thanh toán buổi #${paySession.session_no}`)
+        const updated = pickData<{ payment_status?: string }>(response)
+        message.success(
+          updated?.payment_status === 'PAID'
+            ? `Đã thanh toán đủ buổi #${paySession.session_no}`
+            : `Đã ghi nhận thanh toán một phần buổi #${paySession.session_no}`,
+        )
         setSessionsRefreshKey((key) => key + 1)
       } else {
         // Sau khi áp ưu đãi, số tiền thanh toán = công nợ còn lại (preview có thể lệch do trần/caps phía BE)
@@ -692,6 +702,8 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
   const selectedProductVoucher = productVouchers.find((voucher) => productVoucherKey(voucher) === productVoucherSel) ?? null
   const productDiscount = (() => {
     if (soldSubtotal <= 0) return 0
+    // Buổi đã thu một phần: ưu đãi sản phẩm đã chốt ở lần thu đầu — hiển thị theo mức đã lưu, không tính lại
+    if (paySession && Number(paySession.paid_amount ?? 0) > 0) return Number(paySession.product_discount_amount ?? 0)
     if (productPromoMode === 'manual' && Number(productManualValue ?? 0) > 0) {
       const raw = productManualType === 'percent' ? Math.round((soldSubtotal * Number(productManualValue)) / 100) : Math.round(Number(productManualValue))
       return Math.min(raw, soldSubtotal)
@@ -700,10 +712,17 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     return 0
   })()
   const sessionPayable = sessionServicePayable + (soldSubtotal - productDiscount)
+  // Đã thu của buổi này (thanh toán một phần) — phần còn lại là số cần thu lần này
+  const sessionPaid = Number(paySession?.paid_amount ?? 0)
+  // Buổi đã thu một phần: tổng cần thu chốt ở lần đầu (kèm ưu đãi đã áp) — lấy từ DB để hiển thị đúng
+  const storedPayable = Number(paySession?.payable_amount ?? 0)
+  const sessionRemaining = sessionPaid > 0 && storedPayable > 0
+    ? Math.max(storedPayable - sessionPaid, 0)
+    : Math.max(sessionPayable - sessionPaid, 0)
 
   useEffect(() => {
-    if (payOpen) payForm.setFieldsValue({ amount: sessionPayable })
-  }, [payForm, payOpen, sessionPayable])
+    if (payOpen) payForm.setFieldsValue({ amount: sessionRemaining })
+  }, [payForm, payOpen, sessionRemaining])
 
   const canReadDiscount = ability.can('READ', 'DISCOUNT')
   const canRedeemPoints = ability.can('POINTS_ADJUST', 'MEMBERSHIP')
@@ -738,10 +757,9 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     }))
   }
 
-  /** Mở modal thanh toán cho 1 buổi — fetch gói mới nhất làm ngữ cảnh ưu đãi. */
+  /** Mở modal thanh toán cho 1 buổi — mở ngay từ dữ liệu đang có, fetch gói mới nhất chạy nền làm ngữ cảnh ưu đãi. */
   const openPay = async (rowId: string, session: SessionRow) => {
-    const fresh = pickData<CustomerTreatment>(await getTreatmentCustomersIdAdmin(rowId)) ?? rows.find((row) => row.id === rowId) ?? null
-    setPromoRow(fresh)
+    setPromoRow(detail?.id === rowId ? detail : rows.find((row) => row.id === rowId) ?? null)
     setPayTargetId(rowId)
     setPaySession(session)
     setPayOpen(true)
@@ -758,6 +776,10 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     setProductManualType('percent')
     setProductManualValue(null)
     setProductVoucherSel(null)
+    try {
+      const fresh = pickData<CustomerTreatment>(await getTreatmentCustomersIdAdmin(rowId))
+      if (fresh) setPromoRow(fresh)
+    } catch { /* giữ dữ liệu đang có */ }
   }
 
   /** Chọn voucher của khách (tab Áp ưu đãi). */
@@ -783,7 +805,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         // Đánh dấu voucher đã dùng sau khi áp giảm thành công — lỗi chỉ cảnh báo, không chặn thanh toán
         if (selectedVoucher.assignmentId) {
           try {
-            await useVoucherCustomer('treatment-package', selectedVoucher.assignmentId)
+            await markVoucherCustomerUsed('treatment-package', selectedVoucher.assignmentId)
           } catch (err) {
             message.warning(`Đã áp giảm nhưng không đánh dấu được voucher đã dùng: ${errorMessage(err)}`)
           }
@@ -1237,6 +1259,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
         sessionMode={!!paySession}
         sessionValue={Number(paySession?.session_value ?? 0)}
         sessionPayable={sessionPayable}
+        sessionPaid={sessionPaid}
         sessionServicePayable={sessionServicePayable}
         productPromo={{
           items: sessionProducts,
@@ -1255,7 +1278,7 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
           voucherKey: productVoucherSel,
           onVoucherKeyChange: setProductVoucherSel,
         }}
-        onPrint={canPrintSession ? () => void printPaySession() : undefined}
+        onPrint={printPaySession}
         onCancel={() => { setPayOpen(false); setPayTargetId(null); setPaySession(null) }}
         onOk={() => void submitPayment()}
       />
@@ -1263,7 +1286,6 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
       <TreatmentDetailModal
         detail={detail}
         detailLoading={detailLoading}
-        payOpen={payOpen}
         detailTab={detailTab}
         onTabChange={(tab) => setDetailTab(tab)}
         profileName={profileName}

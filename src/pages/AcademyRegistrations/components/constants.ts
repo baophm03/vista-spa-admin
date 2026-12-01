@@ -8,8 +8,9 @@ export type RegistrationRow = AcademyRegistration & {
   tuition_before_discount?: number | string | null
   academy_course_voucher_id?: string | null
   voucher_discount_amount?: number | string | null
+  paid_amount?: number | string | null
   course_voucher_title?: string | null
-  user?: { id: string; zalo_name?: string } | null
+  user?: { id: string; zalo_name?: string; membership?: { card_rank?: { name?: string | null } | null } | null } | null
   course?: AcademyCourse | null
 }
 

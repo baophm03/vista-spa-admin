@@ -16,8 +16,11 @@
   overflow-wrap: anywhere;
 }
 
-.academy-registration-summary {
-  margin-bottom: 16px;
+.academy-registration-section {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-primary, #6e4696);
 }
 
 @media (max-width: 767px) {
@@ -48,17 +51,6 @@
     overflow-wrap: anywhere;
     min-width: 0;
     font-size: 12px;
-  }
-
-  .academy-registration-extra-details {
-    border-block: 1px solid var(--brand-border-soft);
-  }
-
-  .academy-registration-extra-details > summary {
-    padding-block: 10px;
-    color: var(--brand-primary);
-    font-size: 13px;
-    cursor: pointer;
   }
 
   .academy-registration-update-form .ant-form-item {
