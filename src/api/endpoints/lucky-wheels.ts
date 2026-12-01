@@ -1559,7 +1559,7 @@ export const useDeleteLuckyWheelsIdPrizesPrizeIdAdmin = <TError = UnauthorizedRe
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * **LW-10** — GET /lucky-wheels/{id}/eligible-customers/admin. Requires the `wheel.view_all` permission. Branch scope: users limited to one branch only see that branch's data. Returns eligible customers along with their actual total spend (payment_log) and used/remaining spins. Query parameters: `search` (name/phone), `limit` (default 50).
+ * **LW-10** — GET /lucky-wheels/{id}/eligible-customers/admin. Requires the `wheel.view_all` permission. Branch scope: users limited to one branch only see that branch's data. Returns eligible customers along with their actual total spend (treatment_payment + single_service_payment) and used/remaining spins. Query parameters: `search` (name/phone), `limit` (default 50).
  * @summary List customers eligible to spin (BR-27)
  */
 export const getLuckyWheelsIdEligibleCustomersAdmin = (

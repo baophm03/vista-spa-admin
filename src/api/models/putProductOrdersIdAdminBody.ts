@@ -8,7 +8,4 @@
 
 export type PutProductOrdersIdAdminBody = {
   status?: string;
-  /** Bắt buộc true khi hủy đơn đã thu tiền — xác nhận đã hoàn tiền cho khách */
-  refund_confirmed?: boolean;
-  refund_note?: string;
 };

@@ -11,6 +11,7 @@ import type { ProductOrderAddress } from './productOrderAddress';
 import type { ProductOrderNote } from './productOrderNote';
 import type { ProductOrderUserVoucherId } from './productOrderUserVoucherId';
 import type { ProductOrderVoucherTitleSnapshot } from './productOrderVoucherTitleSnapshot';
+import type { ProductOrderPaymentStatus } from './productOrderPaymentStatus';
 
 /**
  * Retail product order
@@ -35,7 +36,7 @@ export interface ProductOrder {
   voucher_title_snapshot?: ProductOrderVoucherTitleSnapshot;
   /** @minimum 0 */
   paid_amount?: number;
-  payment_status?: string;
+  payment_status?: ProductOrderPaymentStatus;
   created_at?: string;
   updated_at?: string;
 }
