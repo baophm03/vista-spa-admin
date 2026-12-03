@@ -36,7 +36,9 @@ export default function RankCardFrontArtwork({ src, alt, art, code, className, w
               className={'customer-rank-card-code ' + (art === 'gold' ? 'text-black' : 'text-white')}
               style={{ left: codeLeft + '%', fontSize: `min(5.15cqw, ${(78 / code.length).toFixed(2)}cqw)` }}
             >
-              {code}
+              {code.split('').map((char, index) => (
+                <span key={index} className="customer-rank-card-digit">{char}</span>
+              ))}
             </span>
           )}
           {children}

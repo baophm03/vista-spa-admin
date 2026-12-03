@@ -75,7 +75,7 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
       width={uploadedSrc ? undefined : faceWidth(false)}
     >
       {dates.map((value, index) => value && (
-        <span key={index} className="customer-rank-card-date" style={{ left: layout.dateColumns[index] + '%' }}>
+        <span key={index} className="customer-rank-card-date" style={{ left: layout.dateColumns[index] + '%', width: '32cqw', textAlign: 'center', fontFamily: 'Arial, sans-serif', fontSize: '22.5cqw', scale: '0.1', color: '#111' }}>
           {value}
         </span>
       ))}
