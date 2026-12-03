@@ -46,6 +46,7 @@ const fieldHelp: Record<string, string> = {
   'payment.allow_overpay': 'Cho phép trả nhiều hơn số tiền còn phải thanh toán.',
   'reminder.send_time': 'Giờ gửi nhắc lịch hẹn hằng ngày.',
   'reminder.next_session_days': 'Nhắc khách trước buổi điều trị tiếp theo số ngày này.',
+  'treatment.expiry_notice_days': 'Nhắc khách trước khi gói liệu trình hết hạn số ngày này. Nhập 0 để tắt.',
   'commission.auto_enabled': 'Tự tính hoa hồng theo quy tắc đã cài.',
   'discount.max_total_percent': 'Tổng giảm từ ưu đãi không vượt quá mức này.',
   'academy.levels': 'Nhập cấp độ khóa học, ví dụ: Cơ bản, Nâng cao.',
@@ -71,6 +72,7 @@ const fieldUnits: Record<string, string> = {
   'booking.slot_minutes': 'phút',
   'reminder.next_session_days': 'ngày',
   'reminder.offsets_days': 'ngày',
+  'treatment.expiry_notice_days': 'ngày',
 }
 const enumLabels: Record<string, Record<string, string>> = {
   'rank.metric': {

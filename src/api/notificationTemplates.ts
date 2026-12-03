@@ -22,3 +22,10 @@ export interface NotificationTemplateUpdate {
 
 export const putNotificationTemplate = async (id: string, data: NotificationTemplateUpdate) =>
   (await apiClient.put(`/notification-templates/${id}/admin`, data)).data
+
+// Mẫu thông báo nội bộ (admin / lễ tân / KTV) — bảng admin_notification_template
+export const getAdminNotificationTemplates = async () =>
+  (await apiClient.get('/admin-notification-templates/admin')).data
+
+export const putAdminNotificationTemplate = async (id: string, data: NotificationTemplateUpdate) =>
+  (await apiClient.put(`/admin-notification-templates/${id}/admin`, data)).data

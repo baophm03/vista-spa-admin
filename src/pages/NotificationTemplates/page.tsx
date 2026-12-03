@@ -1,13 +1,15 @@
 import ResponsiveTable from '@/components/base/ResponsiveTable'
 import { useMemo, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Space, Switch, Tag, Tooltip, Typography, message } from 'antd'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, Form, Space, Switch, Tabs, Tooltip, Typography, message } from 'antd'
 import { EditOutlined } from '@ant-design/icons'
 import MobileUI from '@/components/base/MobileUI'
 import PageTitle from '@/components/base/PageTitle'
 import TableEmpty from '@/components/base/TableEmpty'
 import { errorMessage, pickData } from '@/api/helpers'
 import {
+  getAdminNotificationTemplates,
+  putAdminNotificationTemplate,
   putNotificationTemplate,
   type NotificationTemplate,
   type NotificationTemplateUpdate,
@@ -19,37 +21,62 @@ import {
 import { useProfileStore } from '@/stores/profile-store'
 import NotificationTemplateModal from './components/NotificationTemplateModal'
 import {
+  ADMIN_EVENTS,
   CHANNELS,
   EVENTS,
   previewTemplate,
 } from './components/constants'
 
-export default function NotificationTemplates() {
+type Audience = 'customer' | 'admin'
+
+const ADMIN_QUERY_KEY = ['admin-notification-templates'] as const
+
+const AUDIENCE_CONFIG = {
+  customer: {
+    events: EVENTS,
+    channels: ['app', 'email'] as const,
+    updateFn: putNotificationTemplate,
+  },
+  admin: {
+    events: ADMIN_EVENTS,
+    channels: ['app', 'email'] as const,
+    updateFn: putAdminNotificationTemplate,
+  },
+}
+
+function extractRows(data: unknown): NotificationTemplate[] {
+  const payload = pickData<unknown>(data)
+  if (Array.isArray(payload)) return payload as NotificationTemplate[]
+  if (payload && typeof payload === 'object') {
+    const { data: inner, rows } = payload as { data?: unknown; rows?: unknown }
+    if (Array.isArray(inner)) return inner as NotificationTemplate[]
+    if (Array.isArray(rows)) return rows as NotificationTemplate[]
+  }
+  return []
+}
+
+function TemplateTab({ audience }: { audience: Audience }) {
   const queryClient = useQueryClient()
   const [form] = Form.useForm<NotificationTemplateUpdate>()
   const profile = useProfileStore((state) => state.profile)
   const isAdmin = Boolean(profile?.is_admin || profile?.roles?.some((role) => role.trim().toLowerCase() === 'admin'))
   const [editing, setEditing] = useState<NotificationTemplate | null>(null)
+  const config = AUDIENCE_CONFIG[audience]
+  const appLabel = audience === 'customer' ? 'Zalo Mini App' : 'Trong ứng dụng'
 
-  const templatesQuery = useGetNotificationTemplatesAdmin()
-  const rows = useMemo(() => {
-    const payload = pickData<unknown>(templatesQuery.data)
-    if (Array.isArray(payload)) return payload as NotificationTemplate[]
-    if (payload && typeof payload === 'object') {
-      const data = (payload as { data?: unknown; rows?: unknown }).data
-      const rows = (payload as { rows?: unknown }).rows
-      if (Array.isArray(data)) return data as NotificationTemplate[]
-      if (Array.isArray(rows)) return rows as NotificationTemplate[]
-    }
-    return []
-  }, [templatesQuery.data])
+  const customerQuery = useGetNotificationTemplatesAdmin({ query: { enabled: audience === 'customer' } })
+  const adminQuery = useQuery({ queryKey: ADMIN_QUERY_KEY, queryFn: getAdminNotificationTemplates, enabled: audience === 'admin' })
+  const templatesQuery = audience === 'customer' ? customerQuery : adminQuery
+  const rows = useMemo(() => extractRows(templatesQuery.data), [templatesQuery.data])
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: NotificationTemplateUpdate }) => putNotificationTemplate(id, data),
+    mutationFn: ({ id, data }: { id: string; data: NotificationTemplateUpdate }) => config.updateFn(id, data),
     onSuccess: async () => {
       message.success('Đã cập nhật mẫu thông báo')
       setEditing(null)
-      await queryClient.invalidateQueries({ queryKey: getGetNotificationTemplatesAdminQueryKey() })
+      await queryClient.invalidateQueries({
+        queryKey: audience === 'customer' ? getGetNotificationTemplatesAdminQueryKey() : ADMIN_QUERY_KEY,
+      })
     },
     onError: (error) => message.error(errorMessage(error, 'Không thể cập nhật mẫu thông báo')),
   })
@@ -67,18 +94,17 @@ export default function NotificationTemplates() {
 
   const grouped = useMemo(() => {
     const byEvent = new Map(rows.map((template) => [`${template.event_key}:${template.channel}`, template]))
-    return EVENTS.map((event) => ({
+    return config.events.map((event) => ({
       ...event,
       app: byEvent.get(`${event.key}:app`),
       email: byEvent.get(`${event.key}:email`),
-      zalo: byEvent.get(`${event.key}:zalo`),
     }))
-  }, [rows])
+  }, [rows, config.events])
 
   const renderChannel = (template?: NotificationTemplate) => {
     if (!template) return <Typography.Text type="secondary">Mẫu chưa được khởi tạo</Typography.Text>
     const available = template.channel_available !== false
-    const label = CHANNELS.find((channel) => channel.key === template.channel)?.label ?? template.channel
+    const label = template.channel === 'app' ? appLabel : CHANNELS.find((channel) => channel.key === template.channel)?.label ?? template.channel
     return (
       <div className="min-w-[260px]">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -97,7 +123,6 @@ export default function NotificationTemplates() {
                 })}
               />
             </Tooltip>
-            <Tag color={template.is_enabled ? 'green' : 'default'}>{template.is_enabled ? 'Đang bật' : 'Đang tắt'}</Tag>
           </Space>
           {isAdmin && <Button size="small" icon={<EditOutlined />} onClick={() => openEditor(template)}>Sửa</Button>}
         </div>
@@ -105,27 +130,12 @@ export default function NotificationTemplates() {
         <Typography.Paragraph className="mb-0! mt-1!" type="secondary" ellipsis={{ rows: 2, tooltip: previewTemplate(template.body) }}>
           {previewTemplate(template.body) || 'Chưa có nội dung'}
         </Typography.Paragraph>
-        {!available && <Typography.Text type="secondary" className="text-xs">Cần kết nối Zalo OA</Typography.Text>}
       </div>
     )
   }
 
   return (
-    <MobileUI>
-      <PageTitle
-        subtitle="Quản lý nội dung thông báo tự động theo sự kiện và kênh gửi"
-      >
-        Mẫu thông báo
-      </PageTitle>
-
-      <Alert
-        className="mb-4! max-lg:mb-3!"
-        type="info"
-        showIcon
-        title={isAdmin ? 'Admin có thể sửa mẫu và bật/tắt theo từng kênh.' : 'Lễ tân được xem mẫu thông báo ở chế độ chỉ đọc.'}
-        description="Zalo OA chỉ bật được sau khi cấu hình tích hợp và kiểm tra kết nối thành công."
-      />
-
+    <>
       {templatesQuery.isError && (
         <Alert
           className="mb-4! max-lg:mb-3!"
@@ -142,7 +152,7 @@ export default function NotificationTemplates() {
         loading={templatesQuery.isLoading}
         dataSource={grouped}
         pagination={false}
-        scroll={{ x: 1420 }}
+        scroll={{ x: 1030 }}
         locale={{ emptyText: <TableEmpty description="Chưa có mẫu thông báo" /> }}
         columns={[
           {
@@ -157,9 +167,8 @@ export default function NotificationTemplates() {
               </div>
             ),
           },
-          { title: 'Trong ứng dụng', dataIndex: 'app', width: 390, render: renderChannel },
+          { title: appLabel, dataIndex: 'app', width: 390, render: renderChannel },
           { title: 'Email', dataIndex: 'email', width: 390, render: renderChannel },
-          { title: 'Zalo OA', dataIndex: 'zalo', width: 390, render: renderChannel },
         ]}
       />
 
@@ -169,6 +178,26 @@ export default function NotificationTemplates() {
         onSave={() => void save()}
         confirmLoading={updateMutation.isPending}
         form={form}
+        appLabel={appLabel}
+      />
+    </>
+  )
+}
+
+export default function NotificationTemplates() {
+  return (
+    <MobileUI>
+      <PageTitle
+        subtitle="Quản lý nội dung thông báo tự động theo sự kiện và kênh gửi"
+      >
+        Mẫu thông báo
+      </PageTitle>
+
+      <Tabs
+        items={[
+          { key: 'customer', label: 'Thông báo Zalo Mini App', children: <TemplateTab audience="customer" /> },
+          { key: 'admin', label: 'Thông báo nội bộ', children: <TemplateTab audience="admin" /> },
+        ]}
       />
     </MobileUI>
   )
