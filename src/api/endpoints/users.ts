@@ -33,7 +33,6 @@ import type {
   GetUsersAdminParams,
   LegacyBadRequestResponse,
   LegacyUnauthorizedResponse,
-  PostAuthZaloBody,
   PutUsersIdAdminBody,
   Response,
   UserCreate
@@ -429,71 +428,6 @@ export const usePostUsersAdmin = <TError = LegacyBadRequestResponse | LegacyUnau
       > => {
 
       const mutationOptions = getPostUsersAdminMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * POST `/auth/zalo` — user. **Public, no authentication required.** This route currently has no authentication or authorization middleware attached. Body fields: `phone`, `zalo_name`, `zalo_id`, `zalo_avatar`, `zalo_id_by_oa`. Handled by `userProvider.getOne`.
- * @summary Link a Zalo account to a user
- */
-export const postAuthZalo = (
-    postAuthZaloBody: PostAuthZaloBody,
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<Response>(
-      {url: `/auth/zalo`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: postAuthZaloBody, signal
-    },
-      );
-    }
-  
-
-
-export const getPostAuthZaloMutationOptions = <TError = LegacyBadRequestResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZalo>>, TError,{data: PostAuthZaloBody}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof postAuthZalo>>, TError,{data: PostAuthZaloBody}, TContext> => {
-
-const mutationKey = ['postAuthZalo'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthZalo>>, {data: PostAuthZaloBody}> = (props) => {
-          const {data} = props ?? {};
-
-          return  postAuthZalo(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostAuthZaloMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthZalo>>>
-    export type PostAuthZaloMutationBody = PostAuthZaloBody
-    export type PostAuthZaloMutationError = LegacyBadRequestResponse
-
-    /**
- * @summary Link a Zalo account to a user
- */
-export const usePostAuthZalo = <TError = LegacyBadRequestResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZalo>>, TError,{data: PostAuthZaloBody}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postAuthZalo>>,
-        TError,
-        {data: PostAuthZaloBody},
-        TContext
-      > => {
-
-      const mutationOptions = getPostAuthZaloMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

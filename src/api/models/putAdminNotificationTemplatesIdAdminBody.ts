@@ -6,9 +6,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostAuthZaloRegisterBody = {
-  /** User access token from zmp-sdk `getAccessToken()` */
-  access_token: string;
-  /** One-time token from zmp-sdk `getPhoneNumber()` (expires after 2 minutes) */
-  phone_token: string;
+export type PutAdminNotificationTemplatesIdAdminBody = {
+  title?: string;
+  body?: string;
+  is_enabled?: boolean;
 };

@@ -28,6 +28,8 @@ const NOTIFICATION_RECIPIENTS_PAGE_SIZE = 200
 interface WheelCustomerOverride {
   user_id: string
   enabled: boolean
+  /** Có wheel_id: chỉ áp cho vòng quay đó. Không có: áp cho cả khách (tắt = ẩn hẳn May mắn cùng Vista). */
+  wheel_id?: string
 }
 
 interface SettingMutation {
@@ -102,11 +104,13 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
       )
     : []
 
-  const customerParams: GetUsersCustomersAdminParams = {
+  // Cùng danh sách với trang Khách hàng: gồm cả tài khoản KTV/lễ tân dùng thử vòng quay (include_staff)
+  const customerParams = {
     page: customerPage,
     limit: CUSTOMER_PAGE_SIZE,
+    include_staff: 'true',
     ...(appliedSearch ? { q: appliedSearch } : {}),
-  }
+  } as GetUsersCustomersAdminParams
   const customerQuery = useGetUsersCustomersAdmin(customerParams)
   const eligibleCustomerParams = { search: appliedSearch || undefined, limit: 200 }
   const eligibleCustomerQuery = useGetLuckyWheelsIdEligibleCustomersAdmin(
@@ -142,22 +146,28 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
     enabled: notificationOpen && notificationTarget.type === 'all',
   })
   const notificationCustomers = pickData<Customer[]>(notificationCustomersQuery.data) ?? []
+  /** Quyền của khách: tắt hẳn thì mọi vòng đều tắt; đang lọc một vòng thì ưu tiên cài riêng cho vòng đó. */
+  const isEnabledFor = (customerId: string) => {
+    const customerLevel = overrides.find((item) => item.user_id === customerId && !item.wheel_id)
+    if (customerLevel?.enabled === false) return false
+    if (selectedWheelId) {
+      const perWheel = overrides.find((item) => item.user_id === customerId && item.wheel_id === selectedWheelId)
+      if (perWheel) return perWheel.enabled
+    }
+    return customerLevel ? customerLevel.enabled : defaultEnabled
+  }
+
   const getNotificationRecipients = (channel: 'app' | 'email') => {
     if (!moduleEnabled) return []
     if (notificationTarget.type === 'customer') {
-      const override = overrides.find((item) => item.user_id === notificationTarget.customerProfileId)
-      const enabled = override?.enabled ?? defaultEnabled
-      if (!enabled) return []
+      if (!isEnabledFor(notificationTarget.customerProfileId)) return []
       if (channel === 'app') return notificationTarget.userId ? [{ userId: notificationTarget.userId }] : []
       return notificationTarget.email || notificationTarget.userId
         ? [{ userId: notificationTarget.userId, customerProfileId: notificationTarget.customerProfileId }]
         : []
     }
 
-    const activeCustomers = notificationCustomers.filter((customer) => {
-      const override = overrides.find((item) => item.user_id === customer.id)
-      return override?.enabled ?? defaultEnabled
-    })
+    const activeCustomers = notificationCustomers.filter((customer) => isEnabledFor(customer.id))
     if (channel === 'app') {
       return [...new Set(activeCustomers.map((customer) => customer.user_id).filter((userId): userId is string => Boolean(userId)))].map((userId) => ({ userId }))
     }
@@ -209,9 +219,25 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
   }
 
   const changeCustomerAccess = (customerId: string, enabled: boolean) => {
-    const nextOverrides = overrides.filter((item) => item.user_id !== customerId)
-    if (enabled !== defaultEnabled) nextOverrides.push({ user_id: customerId, enabled })
-    saveOverrides(nextOverrides, enabled ? 'Đã bật vòng quay cho khách hàng' : 'Đã tắt vòng quay cho khách hàng')
+    const customerLevel = overrides.find((item) => item.user_id === customerId && !item.wheel_id)
+
+    if (selectedWheelId) {
+      // Đang lọc một vòng quay: chỉ bật/tắt riêng vòng này
+      if (enabled && customerLevel?.enabled === false) {
+        message.warning('Khách đang bị tắt hẳn vòng quay. Bỏ lọc vòng quay để bật lại cho khách này.')
+        return
+      }
+      const rest = overrides.filter((item) => !(item.user_id === customerId && item.wheel_id === selectedWheelId))
+      const base = customerLevel ? customerLevel.enabled : defaultEnabled
+      if (enabled !== base) rest.push({ user_id: customerId, enabled, wheel_id: selectedWheelId })
+      saveOverrides(rest, enabled ? 'Đã bật vòng quay này cho khách hàng' : 'Đã tắt vòng quay này cho khách hàng')
+      return
+    }
+
+    // Không lọc vòng quay: bật/tắt hẳn cho khách (tắt thì khách không còn thấy mục May mắn cùng Vista)
+    const rest = overrides.filter((item) => !(item.user_id === customerId && !item.wheel_id))
+    if (enabled !== defaultEnabled) rest.push({ user_id: customerId, enabled })
+    saveOverrides(rest, enabled ? 'Đã bật lại vòng quay cho khách hàng' : 'Đã tắt hẳn vòng quay của khách hàng')
   }
 
   const applyToAllCustomers = (enabled: boolean) => {
@@ -424,8 +450,7 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
                       key: 'access',
                       width: 180,
                       render: (_, customer) => {
-                        const override = overrides.find((item) => item.user_id === customer.id)
-                        const enabled = override?.enabled ?? defaultEnabled
+                        const enabled = isEnabledFor(customer.id)
                         return <Tag color={enabled ? 'green' : 'default'}>{enabled ? 'Được phép' : 'Đã tắt'}</Tag>
                       },
                     },
@@ -434,7 +459,7 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
                       key: 'toggle',
                       width: 130,
                       render: (_, customer) => {
-                        const enabled = overrides.find((item) => item.user_id === customer.id)?.enabled ?? defaultEnabled
+                        const enabled = isEnabledFor(customer.id)
                         return (
                           <Switch
                             checked={enabled}
@@ -452,7 +477,7 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
                       width: 170,
                       align: 'center' as const,
                       render: (_, customer) => {
-                        const enabled = overrides.find((item) => item.user_id === customer.id)?.enabled ?? defaultEnabled
+                        const enabled = isEnabledFor(customer.id)
                         const hasRecipient = Boolean(customer.user_id || customer.email)
                         const canNotifyCustomer = moduleEnabled && enabled && hasRecipient && canSendNotifications
                         const disabledReason = !canSendNotifications
@@ -542,8 +567,7 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
                       disabled: notificationTarget.type === 'customer'
                         ? !notificationTarget.userId
                         : !notificationCustomers.some((customer) => {
-                            const override = overrides.find((item) => item.user_id === customer.id)
-                            return Boolean(customer.user_id) && (override?.enabled ?? defaultEnabled)
+                            return Boolean(customer.user_id) && isEnabledFor(customer.id)
                           }),
                     },
                     {
@@ -552,8 +576,7 @@ export default function CustomerVisibilityTab({ canEdit, wheels, wheelsLoading =
                       disabled: notificationTarget.type === 'customer'
                         ? !notificationTarget.email && !notificationTarget.userId
                         : !notificationCustomers.some((customer) => {
-                            const override = overrides.find((item) => item.user_id === customer.id)
-                            return Boolean(customer.email || customer.user_id) && (override?.enabled ?? defaultEnabled)
+                            return Boolean(customer.email || customer.user_id) && isEnabledFor(customer.id)
                           }),
                     },
                   ]}
