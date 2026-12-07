@@ -78,6 +78,7 @@ export const VARIABLE_LABELS: Record<string, string> = {
   content_path: 'Trang bài viết / video (tự động)',
   claim_id: 'ID yêu cầu bảo hành',
   registration_id: 'ID đăng ký khóa học',
+  question_id: 'ID câu hỏi hỗ trợ',
 }
 
 export const PREVIEW_VALUES: Record<string, string> = {

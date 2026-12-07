@@ -12,6 +12,7 @@ import {
   GiftOutlined,
   HistoryOutlined,
   ProfileOutlined,
+  QuestionCircleOutlined,
   SafetyOutlined,
   SettingOutlined,
   ShoppingOutlined,
@@ -74,6 +75,7 @@ export const menuItems: MenuItem[] = [
       },
       { key: '/rewards', icon: createElement(GiftOutlined), label: 'Quà & Lượt đổi', permission: { action: 'READ', subject: 'REWARD' } },
       { key: '/warranty-claims', icon: createElement(FileTextOutlined), label: 'Bảo hành gói liệu trình', permission: { action: 'READ', subject: 'WARRANTY_CLAIM' }, hideForKtv: true },
+      { key: '/support-questions', icon: createElement(QuestionCircleOutlined), label: 'Câu hỏi hỗ trợ', permission: { action: 'READ', subject: 'SUPPORT_QUESTION' }, hideForKtv: true },
     ],
   },
   {

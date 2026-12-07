@@ -31,10 +31,16 @@ import type {
 
 import type {
   ForbiddenResponse,
+  GetSupportQuestionsAdmin200,
+  GetSupportQuestionsAdminParams,
+  GetSupportQuestionsIdAdmin200,
   InternalErrorResponse,
   LegacyBadRequestResponse,
+  NotFoundResponse,
   PostSupportQuestionsApp200,
   PostSupportQuestionsAppBody,
+  PutSupportQuestionsIdAdmin200,
+  PutSupportQuestionsIdAdminBody,
   Response,
   SupportChannelCreate,
   UnauthorizedResponse,
@@ -48,6 +54,265 @@ import { customInstance } from '../mutator/custom-instance';
 
 
 /**
+ * **SQ-03** — GET /support-questions/{id}/admin. Cần `SUPPORT_QUESTION:READ_ALL`.
+ * @summary Get a support question
+ */
+export const getSupportQuestionsIdAdmin = (
+    id: string,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetSupportQuestionsIdAdmin200>(
+      {url: `/support-questions/${id}/admin`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetSupportQuestionsIdAdminInfiniteQueryKey = (id?: string,) => {
+    return [
+    'infinite', `/support-questions/${id}/admin`
+    ] as const;
+    }
+
+export const getGetSupportQuestionsIdAdminQueryKey = (id?: string,) => {
+    return [
+    `/support-questions/${id}/admin`
+    ] as const;
+    }
+
+    
+export const getGetSupportQuestionsIdAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportQuestionsIdAdminInfiniteQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>> = ({ signal }) => getSupportQuestionsIdAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportQuestionsIdAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>
+export type GetSupportQuestionsIdAdminInfiniteQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetSupportQuestionsIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a support question
+ */
+
+export function useGetSupportQuestionsIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportQuestionsIdAdminInfiniteQueryOptions(id,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Get a support question
+ */
+export const prefetchGetSupportQuestionsIdAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSupportQuestionsIdAdminInfiniteQueryOptions(id,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetSupportQuestionsIdAdminQueryOptions = <TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportQuestionsIdAdminQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>> = ({ signal }) => getSupportQuestionsIdAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportQuestionsIdAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>>
+export type GetSupportQuestionsIdAdminQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+
+
+export function useGetSupportQuestionsIdAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsIdAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsIdAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a support question
+ */
+
+export function useGetSupportQuestionsIdAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportQuestionsIdAdminQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Get a support question
+ */
+export const prefetchGetSupportQuestionsIdAdminQuery = async <TData = Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsIdAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSupportQuestionsIdAdminQueryOptions(id,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
+ * **SQ-04** — PUT /support-questions/{id}/admin. Cập nhật trạng thái (NEW | DONE) và ghi chú xử lý; chuyển sang DONE sẽ ghi nhận người xử lý. Cần `SUPPORT_QUESTION:UPDATE_ALL`.
+ * @summary Update a support question
+ */
+export const putSupportQuestionsIdAdmin = (
+    id: string,
+    putSupportQuestionsIdAdminBody: PutSupportQuestionsIdAdminBody,
+ ) => {
+      
+      
+      return customInstance<PutSupportQuestionsIdAdmin200>(
+      {url: `/support-questions/${id}/admin`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putSupportQuestionsIdAdminBody
+    },
+      );
+    }
+  
+
+
+export const getPutSupportQuestionsIdAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>, TError,{id: string;data: PutSupportQuestionsIdAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>, TError,{id: string;data: PutSupportQuestionsIdAdminBody}, TContext> => {
+
+const mutationKey = ['putSupportQuestionsIdAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>, {id: string;data: PutSupportQuestionsIdAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putSupportQuestionsIdAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutSupportQuestionsIdAdminMutationResult = NonNullable<Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>>
+    export type PutSupportQuestionsIdAdminMutationBody = PutSupportQuestionsIdAdminBody
+    export type PutSupportQuestionsIdAdminMutationError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse
+
+    /**
+ * @summary Update a support question
+ */
+export const usePutSupportQuestionsIdAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | UnprocessableEntityResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>, TError,{id: string;data: PutSupportQuestionsIdAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putSupportQuestionsIdAdmin>>,
+        TError,
+        {id: string;data: PutSupportQuestionsIdAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPutSupportQuestionsIdAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * **SQ-02A** — POST /support-questions/app. Gửi câu hỏi hỗ trợ từ tài khoản đang đăng nhập. Chỉ cần đăng nhập (API miniapp — không áp phân quyền, dữ liệu luôn của chính tài khoản).
  * @summary Submit a support question for self (miniapp)
  */
@@ -113,6 +378,201 @@ export const usePostSupportQuestionsApp = <TError = UnauthorizedResponse | Forbi
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * **SQ-01** — GET /support-questions/admin. Danh sách câu hỏi khách gửi từ mini app (/support). Cần `SUPPORT_QUESTION:READ_ALL`. Query: `page`, `limit`, `status` (NEW | DONE), `q` (tìm theo câu hỏi / tên / SĐT).
+ * @summary List support questions
+ */
+export const getSupportQuestionsAdmin = (
+    params?: GetSupportQuestionsAdminParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetSupportQuestionsAdmin200>(
+      {url: `/support-questions/admin`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetSupportQuestionsAdminInfiniteQueryKey = (params?: GetSupportQuestionsAdminParams,) => {
+    return [
+    'infinite', `/support-questions/admin`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+export const getGetSupportQuestionsAdminQueryKey = (params?: GetSupportQuestionsAdminParams,) => {
+    return [
+    `/support-questions/admin`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetSupportQuestionsAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportQuestionsAdminInfiniteQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>> = ({ signal }) => getSupportQuestionsAdmin(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportQuestionsAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>
+export type GetSupportQuestionsAdminInfiniteQueryError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse
+
+
+export function useGetSupportQuestionsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params: undefined |  GetSupportQuestionsAdminParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List support questions
+ */
+
+export function useGetSupportQuestionsAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportQuestionsAdminInfiniteQueryOptions(params,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary List support questions
+ */
+export const prefetchGetSupportQuestionsAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ queryClient: QueryClient, params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSupportQuestionsAdminInfiniteQueryOptions(params,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetSupportQuestionsAdminQueryOptions = <TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportQuestionsAdminQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>> = ({ signal }) => getSupportQuestionsAdmin(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportQuestionsAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>>
+export type GetSupportQuestionsAdminQueryError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse
+
+
+export function useGetSupportQuestionsAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params: undefined |  GetSupportQuestionsAdminParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportQuestionsAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportQuestionsAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List support questions
+ */
+
+export function useGetSupportQuestionsAdmin<TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportQuestionsAdminQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary List support questions
+ */
+export const prefetchGetSupportQuestionsAdminQuery = async <TData = Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError = UnauthorizedResponse | ForbiddenResponse | InternalErrorResponse>(
+ queryClient: QueryClient, params?: GetSupportQuestionsAdminParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportQuestionsAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetSupportQuestionsAdminQueryOptions(params,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
  * GET `/support/schedules` — support content. Public, no authentication required. Handled by `supportScheduleProvider.getAll`.
  * @summary List support schedules
  */
