@@ -15,6 +15,7 @@ import type { StaffProfile } from '@/api/models/staffProfile'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
 import { isReceptionistUser, isTechnicianUser } from '@/utils/userRoles'
 import { useProfileStore } from '@/stores/profile-store'
+import { useDeepLinkParam } from '@/utils/notificationLink'
 import type { ScheduleAccess, ScheduleStaff } from '../schedule/types'
 import DateScheduleTab from '../schedule/DateScheduleTab'
 import ShiftCatalogTab from '../schedule/ShiftCatalogTab'
@@ -28,6 +29,10 @@ export default function StaffSchedule() {
   const profile = useProfileStore((s) => s.profile)
   const { isAdmin, isReceptionist, isTechnician } = useCustomerProfileAccess()
   const [activeTab, setActiveTab] = useState('dates')
+  // Deep-link từ thông báo: ?tab=days-off
+  useDeepLinkParam('tab', (tab) => {
+    if (['dates', 'shifts', 'days-off'].includes(tab)) setActiveTab(tab)
+  })
   // Slot giữa title và tabs — tab "Lịch làm việc" portal toolbar vào đây (ghép 1 hàng như mockup)
   const toolbarSlotRef = useRef<HTMLDivElement | null>(null)
 

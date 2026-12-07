@@ -806,6 +806,7 @@ export * from './notFoundResponseAllOf';
 export * from './notFoundResponseAllOfDetails';
 export * from './notification';
 export * from './notificationBody';
+export * from './notificationLink';
 export * from './notificationReadAt';
 export * from './notificationSentAt';
 export * from './notificationUserId';

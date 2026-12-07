@@ -13,6 +13,7 @@ import { errorMessage, pickData, pickMeta } from '../api/helpers'
 import { postNotificationsReadAllAdmin } from '../api/notificationsReadAll'
 import type { GetNotificationsAdminParams } from '../api/models/getNotificationsAdminParams'
 import { groupNotifications, type NotificationGroup } from '../utils/notificationGroups'
+import { useOpenNotificationLink } from '../utils/notificationLink'
 
 const { Header } = Layout
 
@@ -39,6 +40,7 @@ export default function AdminHeader({
   const profile = useProfileStore((state) => state.profile)
   const queryClient = useQueryClient()
   const [bellOpen, setBellOpen] = useState(false)
+  const openNotificationLink = useOpenNotificationLink()
   const notificationsQuery = useGetNotificationsAdmin(BELL_PARAMS, { query: { refetchInterval: 60_000 } })
   const notificationRows = pickData<NotificationGroup['rep'][] | { rows?: NotificationGroup['rep'][] }>(notificationsQuery.data)
   const groups = groupNotifications(Array.isArray(notificationRows) ? notificationRows : notificationRows?.rows ?? [])
@@ -67,7 +69,7 @@ export default function AdminHeader({
   const openGroup = (group: NotificationGroup<NotificationGroup['rep']>) => {
     if (group.unreadIds.length) void markRead(group.unreadIds).catch(() => undefined)
     setBellOpen(false)
-    onNavigateNotifications()
+    openNotificationLink(group.rep.link)
   }
 
   const markAllRead = async () => {

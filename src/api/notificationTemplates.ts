@@ -11,6 +11,8 @@ export interface NotificationTemplate {
   body?: string | null
   is_enabled: boolean
   allowed_variables: string[]
+  allowed_link_variables?: string[]
+  link?: string | null
   channel_available?: boolean
 }
 
@@ -18,6 +20,7 @@ export interface NotificationTemplateUpdate {
   title: string
   body: string
   is_enabled: boolean
+  link?: string | null
 }
 
 export const putNotificationTemplate = async (id: string, data: NotificationTemplateUpdate) =>

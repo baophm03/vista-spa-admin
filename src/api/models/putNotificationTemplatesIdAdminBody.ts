@@ -9,5 +9,10 @@
 export type PutNotificationTemplatesIdAdminBody = {
   title?: string;
   body?: string;
+  /**
+   * Link đích (route mini app, bắt đầu bằng / hoặc https://, có thể chứa biến link)
+   * @nullable
+   */
+  link?: string | null;
   is_enabled?: boolean;
 };
