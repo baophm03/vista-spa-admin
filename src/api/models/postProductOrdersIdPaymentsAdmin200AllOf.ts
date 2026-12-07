@@ -5,10 +5,8 @@
  * Vista Spa backend API. Uses the NEWSKY+ business error envelope for permission-aware endpoints and the legacy response envelope for existing admin endpoints.
  * OpenAPI spec version: 1.0.0
  */
+import type { ProductOrder } from './productOrder';
 
-export type PostAuthZaloRegisterBody = {
-  /** User access token from zmp-sdk `getAccessToken()` */
-  access_token: string;
-  /** One-time token from zmp-sdk `getPhoneNumber()` (expires after 2 minutes) */
-  phone_token: string;
+export type PostProductOrdersIdPaymentsAdmin200AllOf = {
+  responseData?: ProductOrder;
 };

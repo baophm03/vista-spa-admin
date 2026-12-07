@@ -47,6 +47,8 @@ type WheelDetailTab = 'prizes' | 'customers' | 'history'
 interface WheelCustomerOverride {
   user_id: string
   enabled: boolean
+  /** Có wheel_id: chỉ áp cho vòng quay đó. Không có: áp cho cả khách (tắt = ẩn hẳn May mắn cùng Vista). */
+  wheel_id?: string
 }
 
 interface CustomerAccessChange {
@@ -146,12 +148,19 @@ export default function LuckyWheel() {
   const canNotifyCustomer = ability.can('CREATE' as never, 'NOTIFICATION')
   const customerWheelAccessMutation = useMutation({
     mutationFn: async ({ customerProfileId, enabled }: CustomerAccessChange) => {
-      const nextOverrides = customerOverrides.filter((item) => item.user_id !== customerProfileId)
-      if (enabled !== customerDefaultEnabled) nextOverrides.push({ user_id: customerProfileId, enabled })
+      const wheelId = selected?.id
+      const customerLevel = customerOverrides.find((item) => item.user_id === customerProfileId && !item.wheel_id)
+      if (enabled && customerLevel?.enabled === false) {
+        throw new Error('Khách đang bị tắt hẳn vòng quay. Vào tab "Quyền quay khách hàng" (không lọc vòng quay) để bật lại.')
+      }
+      // Bật/tắt riêng cho vòng quay đang xem
+      const nextOverrides = customerOverrides.filter((item) => !(item.user_id === customerProfileId && item.wheel_id === wheelId))
+      const base = customerLevel ? customerLevel.enabled : customerDefaultEnabled
+      if (enabled !== base && wheelId) nextOverrides.push({ user_id: customerProfileId, enabled, wheel_id: wheelId })
       return putSettingsAdmin({ items: [{ key: CUSTOMER_OVERRIDES_SETTING, value: nextOverrides }] } as PutSettingsAdminBody)
     },
     onSuccess: async (_, variables) => {
-      message.success(variables.enabled ? 'Đã bật vòng quay cho khách hàng' : 'Đã tắt vòng quay cho khách hàng')
+      message.success(variables.enabled ? 'Đã bật vòng quay này cho khách hàng' : 'Đã tắt vòng quay này cho khách hàng')
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getGetSettingsAdminQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getGetConfigQueryKey() }),
@@ -171,7 +180,11 @@ export default function LuckyWheel() {
   })
   const isCustomerWheelEnabled = (customerProfileId?: string) => {
     if (!customerProfileId) return false
-    return customerOverrides.find((item) => item.user_id === customerProfileId)?.enabled ?? customerDefaultEnabled
+    const customerLevel = customerOverrides.find((item) => item.user_id === customerProfileId && !item.wheel_id)
+    if (customerLevel?.enabled === false) return false
+    const perWheel = customerOverrides.find((item) => item.user_id === customerProfileId && item.wheel_id === selected?.id)
+    if (perWheel) return perWheel.enabled
+    return customerLevel ? customerLevel.enabled : customerDefaultEnabled
   }
   const canManageAllBranches = ability.can('ALL' as never, 'BRANCH')
 
@@ -464,17 +477,18 @@ export default function LuckyWheel() {
     if (!selected) return
     Modal.confirm({
       title: 'Tải 5 giải thưởng mẫu chuẩn thiết kế?',
-      content: 'Hệ thống sẽ thêm 5 giải thưởng chuẩn thiết kế NewSky Vista: Voucher Giảm 50%, Liệu trình Chăm sóc da, Voucher Giảm 30%, Quà tặng xinh xắn, Voucher Giảm 20% vào vòng quay này.',
+      content: 'Hệ thống sẽ thêm 5 giải thưởng mẫu NewSky Vista: Voucher Giảm 50%, Liệu trình Chăm sóc da, Voucher Giảm 30%, Tặng 50 điểm, Voucher Giảm 20% vào vòng quay này. Voucher và dịch vụ mẫu cần chọn voucher/dịch vụ thật trước khi mở vòng quay cho khách.',
       okText: 'Thêm ngay',
       cancelText: 'Hủy',
       onOk: async () => {
         try {
+          // prize_type chỉ nhận VOUCHER / POINTS / SERVICE / NONE (ràng buộc CSDL)
           const sampleList = [
             { name: 'Voucher Giảm 50%', prize_type: 'VOUCHER', weight: 10 },
             { name: 'Liệu trình Chăm sóc da', prize_type: 'SERVICE', weight: 20 },
             { name: 'Voucher Giảm 30%', prize_type: 'VOUCHER', weight: 20 },
-            { name: 'Quà tặng xinh xắn', prize_type: 'PRODUCT', weight: 25 },
-            { name: 'Voucher Giảm 20%', prize_type: 'DISCOUNT', weight: 25 },
+            { name: 'Tặng 50 điểm', prize_type: 'POINTS', weight: 25, points: 50 },
+            { name: 'Voucher Giảm 20%', prize_type: 'VOUCHER', weight: 25 },
           ]
           for (const item of sampleList) {
             await prizeMutation.mutateAsync({
@@ -483,14 +497,17 @@ export default function LuckyWheel() {
                 name: item.name,
                 prize_type: item.prize_type as any,
                 weight: item.weight,
+                ...(item.points ? { points: item.points } : {}),
                 quantity_total: undefined,
               },
             })
           }
-          message.success('Đã nạp thành công 5 giải thưởng chuẩn thiết kế!')
-          await prizesQuery.refetch()
+          message.success('Đã nạp thành công 5 giải thưởng mẫu!')
         } catch (err) {
           message.error(errorMessage(err, 'Không thể thêm giải mẫu'))
+        } finally {
+          // Dù thành công hay lỗi giữa chừng đều tải lại để bảng giải phản ánh đúng những giải đã thêm
+          await prizesQuery.refetch()
         }
       },
     })
@@ -814,8 +831,11 @@ export default function LuckyWheel() {
                   showIcon
                   className="lucky-wheel-chance-hint"
                   message={prizeWeightTotal > 0
-                    ? `Tỉ lệ trúng = trọng số ÷ tổng trọng số (${prizeWeightTotal.toLocaleString('vi-VN')}). Giải tắt hoặc hết lượt không được tính.`
+                    ? 'Tỉ lệ trúng = trọng số ÷ tổng trọng số của các giải. Giải tắt hoặc hết lượt không được tính.'
                     : 'Mọi giải đang có trọng số 0 nên chưa quay ra giải nào. Hãy nhập trọng số lớn hơn 0.'}
+                  description={prizeWeightTotal > 0
+                    ? 'Ví dụ: giải A có trọng số 1, giải B có trọng số 3 → tổng là 4, nên A trúng 25% (1 ÷ 4) và B trúng 75% (3 ÷ 4). Trọng số càng lớn thì càng dễ trúng.'
+                    : undefined}
                 />
               )}
               <ResponsiveTable

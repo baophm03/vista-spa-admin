@@ -9,4 +9,10 @@
 export type PostAuthZaloLoginBody = {
   /** User access token from zmp-sdk `getAccessToken()` */
   access_token: string;
+  /** One-time token from zmp-sdk `getPhoneNumber()` (expires after 2 minutes) */
+  phone_token?: string;
+  /** Name from zmp-sdk `getUserInfo()` — fallback when Zalo graph returns none */
+  zalo_name?: string;
+  /** Avatar URL from zmp-sdk `getUserInfo()` — fallback when Zalo graph returns none */
+  zalo_avatar?: string;
 };

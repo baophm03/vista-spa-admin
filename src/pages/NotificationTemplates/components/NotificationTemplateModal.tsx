@@ -1,12 +1,27 @@
 import { useRef } from 'react'
-import { Button, Form, type FormInstance, Input, Modal, Space, Switch, Typography } from 'antd'
+import type { CSSProperties } from 'react'
+import { Form, type FormInstance, Modal, Space, Switch, Typography } from 'antd'
 import type { NotificationTemplate, NotificationTemplateUpdate } from '@/api/notificationTemplates'
+import VariableEditor, { VARIABLE_DRAG_TYPE, dragState, type VariableEditorHandle } from './VariableEditor'
 import {
+  ADMIN_EVENTS,
   CHANNELS,
   EVENTS,
   VARIABLE_LABELS,
   previewTemplate,
 } from './constants'
+
+const chipStyle: CSSProperties = {
+  display: 'inline-block',
+  padding: '0 8px',
+  borderRadius: 6,
+  border: '1px solid #d9b8df',
+  background: '#f6ecf8',
+  color: '#6f2278',
+  fontSize: 13,
+  lineHeight: '22px',
+  userSelect: 'none',
+}
 
 interface NotificationTemplateModalProps {
   editing: NotificationTemplate | null
@@ -14,6 +29,7 @@ interface NotificationTemplateModalProps {
   onSave: () => void
   confirmLoading: boolean
   form: FormInstance<NotificationTemplateUpdate>
+  appLabel?: string
 }
 
 export default function NotificationTemplateModal({
@@ -22,26 +38,19 @@ export default function NotificationTemplateModal({
   onSave,
   confirmLoading,
   form,
+  appLabel,
 }: NotificationTemplateModalProps) {
-  const activeInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
+  const titleRef = useRef<VariableEditorHandle>(null)
+  const bodyRef = useRef<VariableEditorHandle>(null)
   const activeFieldRef = useRef<'title' | 'body'>('body')
 
   const previewTitle = Form.useWatch('title', form)
   const previewBody = Form.useWatch('body', form)
 
   const insertVariable = (variable: string) => {
-    const token = `{{${variable}}}`
-    const input = activeInputRef.current
-    const field = activeFieldRef.current
-    const current = String(form.getFieldValue(field) ?? '')
-    const start = input?.selectionStart ?? current.length
-    const end = input?.selectionEnd ?? start
-    const next = `${current.slice(0, start)}${token}${current.slice(end)}`
-    form.setFieldValue(field, next)
-    requestAnimationFrame(() => {
-      input?.focus()
-      input?.setSelectionRange(start + token.length, start + token.length)
-    })
+    const target = activeFieldRef.current === 'title' ? titleRef : bodyRef
+    target.current?.insertVariable(variable)
+    form.setFields([{ name: activeFieldRef.current, errors: [] }])
   }
 
   return (
@@ -59,33 +68,37 @@ export default function NotificationTemplateModal({
       {editing && (
         <>
           <div className="mb-3">
-            <Typography.Text strong>{EVENTS.find((event) => event.key === editing.event_key)?.label ?? editing.event_key}</Typography.Text>
-            <Typography.Text type="secondary"> · {CHANNELS.find((channel) => channel.key === editing.channel)?.label}</Typography.Text>
+            <Typography.Text strong>{[...EVENTS, ...ADMIN_EVENTS].find((event) => event.key === editing.event_key)?.label ?? editing.event_key}</Typography.Text>
+            <Typography.Text type="secondary"> · {editing.channel === 'app' && appLabel ? appLabel : CHANNELS.find((channel) => channel.key === editing.channel)?.label}</Typography.Text>
           </div>
-          <Typography.Text className="mb-2! block">Bấm vào biến để chèn tại vị trí con trỏ:</Typography.Text>
+          <Typography.Text className="mb-2! block">Kéo biến thả vào ô soạn thảo, hoặc bấm để chèn tại vị trí con trỏ:</Typography.Text>
           <Space size={[6, 6]} wrap className="mb-4! max-lg:mb-3!">
             {editing.allowed_variables.map((variable) => (
-              <Button key={variable} size="small" onClick={() => insertVariable(variable)}>
+              <span
+                key={variable}
+                draggable
+                role="button"
+                tabIndex={0}
+                onDragStart={(event) => {
+                  dragState.name = variable
+                  event.dataTransfer.setData(VARIABLE_DRAG_TYPE, variable)
+                  event.dataTransfer.effectAllowed = 'copy'
+                }}
+                onDragEnd={() => { dragState.name = '' }}
+                onClick={() => insertVariable(variable)}
+                onKeyDown={(event) => { if (event.key === 'Enter') insertVariable(variable) }}
+                style={{ ...chipStyle, cursor: 'grab' }}
+              >
                 {VARIABLE_LABELS[variable] ?? variable}
-              </Button>
+              </span>
             ))}
           </Space>
-          <Typography.Paragraph type="secondary" className="-mt-3! mb-3! text-xs">
-            Khi gửi, hệ thống tự thay các mục này bằng thông tin thực tế. Khung xem trước bên dưới hiển thị ví dụ.
-          </Typography.Paragraph>
           <Form form={form} layout="vertical">
             <Form.Item name="title" label="Tiêu đề" rules={[{ required: true, message: 'Nhập tiêu đề mẫu' }, { max: 255, message: 'Tiêu đề tối đa 255 ký tự' }]}>
-              <Input
-                maxLength={255}
-                onFocus={(event) => { activeInputRef.current = event.currentTarget; activeFieldRef.current = 'title' }}
-              />
+              <VariableEditor ref={titleRef} onFocus={() => { activeFieldRef.current = 'title' }} />
             </Form.Item>
             <Form.Item name="body" label="Nội dung" rules={[{ required: true, message: 'Nhập nội dung mẫu' }]}>
-              <Input.TextArea
-                rows={5}
-                maxLength={10000}
-                onFocus={(event) => { activeInputRef.current = event.currentTarget; activeFieldRef.current = 'body' }}
-              />
+              <VariableEditor ref={bodyRef} multiline onFocus={() => { activeFieldRef.current = 'body' }} />
             </Form.Item>
             <Form.Item name="is_enabled" label="Trạng thái" valuePropName="checked">
               <Switch

@@ -73,6 +73,7 @@ const labels: Record<string, string> = {
   'academy.levels': 'Cấp độ khóa học', 'academy.returning_discount_percent': 'Ưu đãi học viên cũ (%)',
   'job.birthday_time': 'Giờ gửi thông báo sinh nhật', 'zalo.enabled': 'Bật tích hợp Zalo',
   'content.max_video_mb': 'Dung lượng video tối đa (MB)',
+  'treatment.expiry_notice_days': 'Nhắc gói liệu trình sắp hết hạn (ngày)',
   'treatment.expiry_policy': 'Xử lý liệu trình hết hạn', 'session.required_fields': 'Trường bắt buộc của buổi điều trị',
   'lucky_wheel.max_spins_default': 'Số lượt quay mặc định tối đa',
 }

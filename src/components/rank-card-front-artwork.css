@@ -21,6 +21,13 @@
   font-weight: 700;
 }
 
+/* Mỗi ký tự một ô rộng bằng nhau → các số đều nhau, không dính */
+.customer-rank-card-digit {
+  display: inline-block;
+  width: 0.68em;
+  text-align: center;
+}
+
 .customer-rank-card-date {
   top: 76.9%;
   translate: -50% -50%;

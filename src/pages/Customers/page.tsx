@@ -52,7 +52,8 @@ interface CustomerProfileListFilters {
 }
 
 function buildListParams(filters: CustomerProfileListFilters, keyword: string, page: number, limit: number) {
-  const params: Record<string, unknown> = { ...filters, page, limit }
+  // Trang Khách hàng lấy cả KTV và lễ tân bên cạnh khách (các nơi khác chỉ lấy khách)
+  const params: Record<string, unknown> = { ...filters, page, limit, include_staff: 'true' }
   if (keyword.trim()) params.q = keyword.trim()
   else delete params.q
   return params

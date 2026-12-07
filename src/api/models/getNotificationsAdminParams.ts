@@ -5,6 +5,7 @@
  * Vista Spa backend API. Uses the NEWSKY+ business error envelope for permission-aware endpoints and the legacy response envelope for existing admin endpoints.
  * OpenAPI spec version: 1.0.0
  */
+import type { GetNotificationsAdminAudience } from './getNotificationsAdminAudience';
 
 export type GetNotificationsAdminParams = {
 /**
@@ -18,4 +19,8 @@ page?: number;
 limit?: number;
 user_id?: string;
 event_key?: string;
+/**
+ * `internal` = thông báo nội bộ gửi cho chính người đăng nhập; `customer` = thông báo gửi khách (mini app); bỏ trống = tất cả
+ */
+audience?: GetNotificationsAdminAudience;
 };

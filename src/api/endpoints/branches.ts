@@ -57,7 +57,7 @@ import { customInstance } from '../mutator/custom-instance';
 
 
 /**
- * **GET /branches** — Public, không cần đăng nhập. Trả về toàn bộ cơ sở đang hoạt động (`is_active=true`) cho khách duyệt/đặt lịch: `id`, `name`, `address`, `phone`. Quản trị đầy đủ xem `GET /branches/admin`.
+ * **GET /branches** — Public, không cần đăng nhập. Trả về toàn bộ cơ sở đang hoạt động (`is_active=true`) cho khách duyệt/đặt lịch: `id`, `name`, `address`, `phone`, `image_file` (ảnh đại diện, có thể null). Quản trị đầy đủ xem `GET /branches/admin`.
  * @summary List active branches (public)
  */
 export const getBranches = (
