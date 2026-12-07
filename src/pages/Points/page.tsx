@@ -1,6 +1,6 @@
 import { fileSrc } from '@/hooks/useFileUrl'
 import { displayName } from '@/utils/displayName'
-import { getRankCardArt, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
+import { getRankCardArt, rankCardImageBox, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
 import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
 import { useRef, useState } from 'react'
 import { Alert, Button, Col, Form, Input, Modal, Row, Select, Skeleton, Space, Table, Tabs, Tag, Typography, message } from 'antd'
@@ -375,9 +375,8 @@ export default function Points() {
           ))}
           {ranks.map((r, index) => {
             // Ảnh thẻ admin upload (card_rank.image_file); không có ảnh → card màu theo theme
-            const art = getRankCardArt(r.name)
-            const front = fileSrc(r.image_file) ?? (art ? `${import.meta.env.BASE_URL}rank-cards/${art}.png` : null)
-            const templateArt = art && r.image_file?.file_name === art + '-front-template.png' ? art : undefined
+            const front = fileSrc(r.image_file)
+            const templateArt = front ? (getRankCardArt(r.name) ?? 'diamond') : undefined
             const fallback = RANK_THEMES[index % RANK_THEMES.length]
             const theme = r.color ? rankThemeFromColor(r.color, fallback) : fallback
             const RankIcon = theme.icon
@@ -435,6 +434,7 @@ export default function Points() {
                         src={front}
                         alt={'Ảnh thẻ ' + r.name}
                         art={templateArt}
+                        imageBox={r.image_file?.file_name === templateArt + '-front-template.png' ? undefined : rankCardImageBox(templateArt)}
                         code={RANK_CARD_FRONT_LAYOUT[templateArt].previewCode}
                         loading="lazy"
                         className="relative mb-2 w-full aspect-[3281/1875]"
