@@ -18,11 +18,15 @@ import type {
 import type {
   InternalErrorResponse,
   LegacyBadRequestResponse,
+  LegacyUnauthorizedResponse,
+  PostAuthChangePasswordBody,
+  PostAuthForgotPasswordBody,
   PostAuthLoginBody,
   PostAuthRefreshTokenBody,
+  PostAuthResetPasswordBody,
+  PostAuthVerifyResetOtpBody,
   PostAuthZaloAvatarBody,
   PostAuthZaloLoginBody,
-  PostAuthZaloRegisterBody,
   Response,
   UnauthorizedResponse
 } from '../models';
@@ -34,73 +38,8 @@ import { customInstance } from '../mutator/custom-instance';
 
 
 /**
- * POST `/auth/zalo-register` — **Public, no authentication required.** BE verifies `access_token` with `graph.zalo.me/v2.0/me` and exchanges `phone_token` via `graph.zalo.me/v2.0/me/info` (headers `secret_key` from `ZMP_SECRET_KEY`) to get the real phone number. If a user already has that `phone`, the verified zalo fields are linked to that account; otherwise a new customer account is created. Either way a session is issued.
- * @summary Zalo Mini App register/link — resolve the real phone number from Zalo then match, link or create the user
- */
-export const postAuthZaloRegister = (
-    postAuthZaloRegisterBody: PostAuthZaloRegisterBody,
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<Response>(
-      {url: `/auth/zalo-register`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: postAuthZaloRegisterBody, signal
-    },
-      );
-    }
-  
-
-
-export const getPostAuthZaloRegisterMutationOptions = <TError = LegacyBadRequestResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloRegister>>, TError,{data: PostAuthZaloRegisterBody}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloRegister>>, TError,{data: PostAuthZaloRegisterBody}, TContext> => {
-
-const mutationKey = ['postAuthZaloRegister'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthZaloRegister>>, {data: PostAuthZaloRegisterBody}> = (props) => {
-          const {data} = props ?? {};
-
-          return  postAuthZaloRegister(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostAuthZaloRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthZaloRegister>>>
-    export type PostAuthZaloRegisterMutationBody = PostAuthZaloRegisterBody
-    export type PostAuthZaloRegisterMutationError = LegacyBadRequestResponse
-
-    /**
- * @summary Zalo Mini App register/link — resolve the real phone number from Zalo then match, link or create the user
- */
-export const usePostAuthZaloRegister = <TError = LegacyBadRequestResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloRegister>>, TError,{data: PostAuthZaloRegisterBody}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postAuthZaloRegister>>,
-        TError,
-        {data: PostAuthZaloRegisterBody},
-        TContext
-      > => {
-
-      const mutationOptions = getPostAuthZaloRegisterMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * POST `/auth/zalo-login` — **Public, no authentication required.** BE verifies `access_token` with `graph.zalo.me/v2.0/me` (header `secret_key` from `ZMP_SECRET_KEY`), matches a user by the verified `zalo_id` and issues a session. When no user is linked yet, returns error code `ZALO_NOT_LINKED` — the FE should then call `/auth/zalo-register` with the phone token.
- * @summary Zalo Mini App login — verify access_token with Zalo, then match user by zalo_id
+ * POST `/auth/zalo-login` — **Public, no authentication required.** BE verifies `access_token` with `graph.zalo.me/v2.0/me` (header `secret_key` from `ZMP_SECRET_KEY`). (1) A user with the verified `zalo_id` exists → session issued; if that user has no real phone yet, `phone_token` is exchanged and the phone is filled in. (2) Otherwise `phone_token` is exchanged via `graph.zalo.me/v2.0/me/info` for the real phone; a user with that phone gets the Zalo fields linked → session issued. (3) Otherwise a new customer account is created (phone, zalo_id, name, avatar, random password) → session issued. No linked user and no `phone_token` → `ZALO_NOT_LINKED`.
+ * @summary Zalo Mini App login/register — verify access_token, match by zalo_id → phone, or create the user
  */
 export const postAuthZaloLogin = (
     postAuthZaloLoginBody: PostAuthZaloLoginBody,
@@ -148,7 +87,7 @@ const {mutation: mutationOptions} = options ?
     export type PostAuthZaloLoginMutationError = void | LegacyBadRequestResponse
 
     /**
- * @summary Zalo Mini App login — verify access_token with Zalo, then match user by zalo_id
+ * @summary Zalo Mini App login/register — verify access_token, match by zalo_id → phone, or create the user
  */
 export const usePostAuthZaloLogin = <TError = void | LegacyBadRequestResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloLogin>>, TError,{data: PostAuthZaloLoginBody}, TContext>, }
@@ -225,6 +164,136 @@ export const usePostAuthZaloAvatar = <TError = LegacyBadRequestResponse | Unauth
       > => {
 
       const mutationOptions = getPostAuthZaloAvatarMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST `/auth/verify-reset-otp` — **Public.** Verifies the 6-digit code without changing anything. Body fields: `reset_token`, `otp`.
+ * @summary Check the emailed reset code
+ */
+export const postAuthVerifyResetOtp = (
+    postAuthVerifyResetOtpBody: PostAuthVerifyResetOtpBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/verify-reset-otp`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAuthVerifyResetOtpBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAuthVerifyResetOtpMutationOptions = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthVerifyResetOtp>>, TError,{data: PostAuthVerifyResetOtpBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthVerifyResetOtp>>, TError,{data: PostAuthVerifyResetOtpBody}, TContext> => {
+
+const mutationKey = ['postAuthVerifyResetOtp'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthVerifyResetOtp>>, {data: PostAuthVerifyResetOtpBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postAuthVerifyResetOtp(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthVerifyResetOtpMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthVerifyResetOtp>>>
+    export type PostAuthVerifyResetOtpMutationBody = PostAuthVerifyResetOtpBody
+    export type PostAuthVerifyResetOtpMutationError = LegacyBadRequestResponse
+
+    /**
+ * @summary Check the emailed reset code
+ */
+export const usePostAuthVerifyResetOtp = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthVerifyResetOtp>>, TError,{data: PostAuthVerifyResetOtpBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthVerifyResetOtp>>,
+        TError,
+        {data: PostAuthVerifyResetOtpBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAuthVerifyResetOtpMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST `/auth/reset-password` — **Public.** Body fields: `reset_token` (from `/auth/forgot-password`), `otp` (6 digits), `new_password` (min 8 characters).
+ * @summary Reset password with the emailed code
+ */
+export const postAuthResetPassword = (
+    postAuthResetPasswordBody: PostAuthResetPasswordBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/reset-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAuthResetPasswordBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAuthResetPasswordMutationOptions = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthResetPassword>>, TError,{data: PostAuthResetPasswordBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthResetPassword>>, TError,{data: PostAuthResetPasswordBody}, TContext> => {
+
+const mutationKey = ['postAuthResetPassword'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthResetPassword>>, {data: PostAuthResetPasswordBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postAuthResetPassword(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthResetPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthResetPassword>>>
+    export type PostAuthResetPasswordMutationBody = PostAuthResetPasswordBody
+    export type PostAuthResetPasswordMutationError = LegacyBadRequestResponse
+
+    /**
+ * @summary Reset password with the emailed code
+ */
+export const usePostAuthResetPassword = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthResetPassword>>, TError,{data: PostAuthResetPasswordBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthResetPassword>>,
+        TError,
+        {data: PostAuthResetPasswordBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAuthResetPasswordMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -355,6 +424,136 @@ export const usePostAuthLogin = <TError = LegacyBadRequestResponse,
       > => {
 
       const mutationOptions = getPostAuthLoginMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST `/auth/forgot-password` — sends a 6-digit code (valid 10 minutes) to the account email. **Public.** Always returns a `reset_token` whether or not the account exists. Body fields: `email`.
+ * @summary Request a password reset code by email
+ */
+export const postAuthForgotPassword = (
+    postAuthForgotPasswordBody: PostAuthForgotPasswordBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/forgot-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAuthForgotPasswordBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAuthForgotPasswordMutationOptions = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthForgotPassword>>, TError,{data: PostAuthForgotPasswordBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthForgotPassword>>, TError,{data: PostAuthForgotPasswordBody}, TContext> => {
+
+const mutationKey = ['postAuthForgotPassword'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthForgotPassword>>, {data: PostAuthForgotPasswordBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postAuthForgotPassword(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthForgotPassword>>>
+    export type PostAuthForgotPasswordMutationBody = PostAuthForgotPasswordBody
+    export type PostAuthForgotPasswordMutationError = LegacyBadRequestResponse
+
+    /**
+ * @summary Request a password reset code by email
+ */
+export const usePostAuthForgotPassword = <TError = LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthForgotPassword>>, TError,{data: PostAuthForgotPasswordBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthForgotPassword>>,
+        TError,
+        {data: PostAuthForgotPasswordBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAuthForgotPasswordMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST `/auth/change-password` — body fields: `current_password` (required only if the account already has a password), `new_password` (min 8 characters).
+ * @summary Change or set the password of the logged-in account
+ */
+export const postAuthChangePassword = (
+    postAuthChangePasswordBody: PostAuthChangePasswordBody,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/change-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postAuthChangePasswordBody, signal
+    },
+      );
+    }
+  
+
+
+export const getPostAuthChangePasswordMutationOptions = <TError = LegacyBadRequestResponse | LegacyUnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthChangePassword>>, TError,{data: PostAuthChangePasswordBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthChangePassword>>, TError,{data: PostAuthChangePasswordBody}, TContext> => {
+
+const mutationKey = ['postAuthChangePassword'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthChangePassword>>, {data: PostAuthChangePasswordBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postAuthChangePassword(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthChangePasswordMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthChangePassword>>>
+    export type PostAuthChangePasswordMutationBody = PostAuthChangePasswordBody
+    export type PostAuthChangePasswordMutationError = LegacyBadRequestResponse | LegacyUnauthorizedResponse
+
+    /**
+ * @summary Change or set the password of the logged-in account
+ */
+export const usePostAuthChangePassword = <TError = LegacyBadRequestResponse | LegacyUnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthChangePassword>>, TError,{data: PostAuthChangePasswordBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthChangePassword>>,
+        TError,
+        {data: PostAuthChangePasswordBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPostAuthChangePasswordMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

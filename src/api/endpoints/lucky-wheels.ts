@@ -37,6 +37,8 @@ import type {
   GetLuckyWheels200,
   GetLuckyWheelsAdmin200,
   GetLuckyWheelsAdminParams,
+  GetLuckyWheelsApp200,
+  GetLuckyWheelsAppParams,
   GetLuckyWheelsId200,
   GetLuckyWheelsIdAdmin200,
   GetLuckyWheelsIdEligibleCustomersAdmin200,
@@ -257,6 +259,201 @@ export const prefetchGetLuckyWheelsQuery = async <TData = Awaited<ReturnType<typ
   ): Promise<QueryClient> => {
 
   const queryOptions = getGetLuckyWheelsQueryOptions(params,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
+ * **GET /lucky-wheels/app** — Danh sách vòng quay đang hoạt động (kèm giải thưởng) cho khách đăng nhập, mỗi vòng thêm `eligible`, `spend`, `spins_used`, `spins_max`, `spins_left` tính theo đúng điều kiện của `POST /lucky-wheels/{id}/spin/app`. `meta.customer_enabled = false` khi vòng quay bị tắt với khách. Chỉ đọc, không áp phân quyền — dữ liệu luôn của chính tài khoản.
+ * @summary My lucky wheels (miniapp)
+ */
+export const getLuckyWheelsApp = (
+    params?: GetLuckyWheelsAppParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<GetLuckyWheelsApp200>(
+      {url: `/lucky-wheels/app`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetLuckyWheelsAppInfiniteQueryKey = (params?: GetLuckyWheelsAppParams,) => {
+    return [
+    'infinite', `/lucky-wheels/app`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+export const getGetLuckyWheelsAppQueryKey = (params?: GetLuckyWheelsAppParams,) => {
+    return [
+    `/lucky-wheels/app`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetLuckyWheelsAppInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getLuckyWheelsApp>>>, TError = UnauthorizedResponse | InternalErrorResponse>(params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLuckyWheelsAppInfiniteQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLuckyWheelsApp>>> = ({ signal }) => getLuckyWheelsApp(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn,   retry: 3, retryDelay: 1000,  ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLuckyWheelsAppInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getLuckyWheelsApp>>>
+export type GetLuckyWheelsAppInfiniteQueryError = UnauthorizedResponse | InternalErrorResponse
+
+
+export function useGetLuckyWheelsAppInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getLuckyWheelsApp>>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params: undefined |  GetLuckyWheelsAppParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>,
+          TError,
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLuckyWheelsAppInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getLuckyWheelsApp>>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>,
+          TError,
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLuckyWheelsAppInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getLuckyWheelsApp>>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My lucky wheels (miniapp)
+ */
+
+export function useGetLuckyWheelsAppInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getLuckyWheelsApp>>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLuckyWheelsAppInfiniteQueryOptions(params,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary My lucky wheels (miniapp)
+ */
+export const prefetchGetLuckyWheelsAppInfiniteQuery = async <TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ queryClient: QueryClient, params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetLuckyWheelsAppInfiniteQueryOptions(params,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetLuckyWheelsAppQueryOptions = <TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLuckyWheelsAppQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLuckyWheelsApp>>> = ({ signal }) => getLuckyWheelsApp(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn,   retry: 3, retryDelay: 1000,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLuckyWheelsAppQueryResult = NonNullable<Awaited<ReturnType<typeof getLuckyWheelsApp>>>
+export type GetLuckyWheelsAppQueryError = UnauthorizedResponse | InternalErrorResponse
+
+
+export function useGetLuckyWheelsApp<TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params: undefined |  GetLuckyWheelsAppParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>,
+          TError,
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLuckyWheelsApp<TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>,
+          TError,
+          Awaited<ReturnType<typeof getLuckyWheelsApp>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLuckyWheelsApp<TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My lucky wheels (miniapp)
+ */
+
+export function useGetLuckyWheelsApp<TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLuckyWheelsAppQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary My lucky wheels (miniapp)
+ */
+export const prefetchGetLuckyWheelsAppQuery = async <TData = Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError = UnauthorizedResponse | InternalErrorResponse>(
+ queryClient: QueryClient, params?: GetLuckyWheelsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLuckyWheelsApp>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetLuckyWheelsAppQueryOptions(params,options)
 
   await queryClient.prefetchQuery(queryOptions);
 

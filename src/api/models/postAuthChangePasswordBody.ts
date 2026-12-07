@@ -6,10 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type PostAuthZaloBody = {
-  phone?: string;
-  zalo_name?: string;
-  zalo_id?: string;
-  zalo_avatar?: string;
-  zalo_id_by_oa?: string;
+export type PostAuthChangePasswordBody = {
+  current_password?: string;
+  new_password?: string;
 };

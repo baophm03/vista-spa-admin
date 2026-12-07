@@ -41,6 +41,7 @@ import type {
   NotFoundResponse,
   Notification,
   PostNotificationsAdmin200,
+  PostNotificationsAdminReadAllParams,
   PostNotificationsIdReadAdmin200,
   PostNotificationsIdReadApp200,
   UnauthorizedResponse,
@@ -825,6 +826,70 @@ export const usePostNotificationsAdmin = <TError = UnauthorizedResponse | Forbid
       > => {
 
       const mutationOptions = getPostNotificationsAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * POST /notifications/admin/read-all — đánh dấu đã đọc toàn bộ thông báo chưa đọc theo phạm vi `audience` (internal = của chính người đăng nhập, customer = gửi khách, bỏ trống = tất cả), không giới hạn theo trang. Cần đăng nhập + `notification.update_all`.
+ * @summary Mark all notifications as read
+ */
+export const postNotificationsAdminReadAll = (
+    params?: PostNotificationsAdminReadAllParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/notifications/admin/read-all`, method: 'POST',
+        params, signal
+    },
+      );
+    }
+  
+
+
+export const getPostNotificationsAdminReadAllMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsAdminReadAll>>, TError,{params?: PostNotificationsAdminReadAllParams}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postNotificationsAdminReadAll>>, TError,{params?: PostNotificationsAdminReadAllParams}, TContext> => {
+
+const mutationKey = ['postNotificationsAdminReadAll'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postNotificationsAdminReadAll>>, {params?: PostNotificationsAdminReadAllParams}> = (props) => {
+          const {params} = props ?? {};
+
+          return  postNotificationsAdminReadAll(params,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostNotificationsAdminReadAllMutationResult = NonNullable<Awaited<ReturnType<typeof postNotificationsAdminReadAll>>>
+    
+    export type PostNotificationsAdminReadAllMutationError = unknown
+
+    /**
+ * @summary Mark all notifications as read
+ */
+export const usePostNotificationsAdminReadAll = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsAdminReadAll>>, TError,{params?: PostNotificationsAdminReadAllParams}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postNotificationsAdminReadAll>>,
+        TError,
+        {params?: PostNotificationsAdminReadAllParams},
+        TContext
+      > => {
+
+      const mutationOptions = getPostNotificationsAdminReadAllMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

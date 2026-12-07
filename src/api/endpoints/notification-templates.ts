@@ -31,6 +31,7 @@ import type {
 
 import type {
   ForbiddenResponse,
+  PutAdminNotificationTemplatesIdAdminBody,
   PutNotificationTemplatesIdAdminBody,
   Response,
   UnauthorizedResponse
@@ -487,6 +488,459 @@ export const prefetchGetNotificationTemplatesAdminQuery = async <TData = Awaited
   ): Promise<QueryClient> => {
 
   const queryOptions = getGetNotificationTemplatesAdminQueryOptions(options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
+ * Cần `NOTIFICATION_TEMPLATE:READ_ALL`.
+ * @summary Get an internal notification template
+ */
+export const getAdminNotificationTemplatesIdAdmin = (
+    id: string,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/admin-notification-templates/${id}/admin`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetAdminNotificationTemplatesIdAdminInfiniteQueryKey = (id?: string,) => {
+    return [
+    'infinite', `/admin-notification-templates/${id}/admin`
+    ] as const;
+    }
+
+export const getGetAdminNotificationTemplatesIdAdminQueryKey = (id?: string,) => {
+    return [
+    `/admin-notification-templates/${id}/admin`
+    ] as const;
+    }
+
+    
+export const getGetAdminNotificationTemplatesIdAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>, TError = unknown>(id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminNotificationTemplatesIdAdminInfiniteQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>> = ({ signal }) => getAdminNotificationTemplatesIdAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminNotificationTemplatesIdAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>
+export type GetAdminNotificationTemplatesIdAdminInfiniteQueryError = unknown
+
+
+export function useGetAdminNotificationTemplatesIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>, TError = unknown>(
+ id: string, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get an internal notification template
+ */
+
+export function useGetAdminNotificationTemplatesIdAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminNotificationTemplatesIdAdminInfiniteQueryOptions(id,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Get an internal notification template
+ */
+export const prefetchGetAdminNotificationTemplatesIdAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAdminNotificationTemplatesIdAdminInfiniteQueryOptions(id,options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetAdminNotificationTemplatesIdAdminQueryOptions = <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminNotificationTemplatesIdAdminQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>> = ({ signal }) => getAdminNotificationTemplatesIdAdmin(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id),  retry: 3, retryDelay: 1000,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminNotificationTemplatesIdAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>>
+export type GetAdminNotificationTemplatesIdAdminQueryError = unknown
+
+
+export function useGetAdminNotificationTemplatesIdAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesIdAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesIdAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get an internal notification template
+ */
+
+export function useGetAdminNotificationTemplatesIdAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminNotificationTemplatesIdAdminQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary Get an internal notification template
+ */
+export const prefetchGetAdminNotificationTemplatesIdAdminQuery = async <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError = unknown>(
+ queryClient: QueryClient, id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesIdAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAdminNotificationTemplatesIdAdminQueryOptions(id,options)
+
+  await queryClient.prefetchQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+/**
+ * Sửa title, body, is_enabled của mẫu thông báo nội bộ. Cần `NOTIFICATION_TEMPLATE:UPDATE_ALL`.
+ * @summary Update an internal notification template
+ */
+export const putAdminNotificationTemplatesIdAdmin = (
+    id: string,
+    putAdminNotificationTemplatesIdAdminBody: PutAdminNotificationTemplatesIdAdminBody,
+ ) => {
+      
+      
+      return customInstance<void>(
+      {url: `/admin-notification-templates/${id}/admin`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putAdminNotificationTemplatesIdAdminBody
+    },
+      );
+    }
+  
+
+
+export const getPutAdminNotificationTemplatesIdAdminMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>, TError,{id: string;data: PutAdminNotificationTemplatesIdAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>, TError,{id: string;data: PutAdminNotificationTemplatesIdAdminBody}, TContext> => {
+
+const mutationKey = ['putAdminNotificationTemplatesIdAdmin'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>, {id: string;data: PutAdminNotificationTemplatesIdAdminBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putAdminNotificationTemplatesIdAdmin(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAdminNotificationTemplatesIdAdminMutationResult = NonNullable<Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>>
+    export type PutAdminNotificationTemplatesIdAdminMutationBody = PutAdminNotificationTemplatesIdAdminBody
+    export type PutAdminNotificationTemplatesIdAdminMutationError = unknown
+
+    /**
+ * @summary Update an internal notification template
+ */
+export const usePutAdminNotificationTemplatesIdAdmin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>, TError,{id: string;data: PutAdminNotificationTemplatesIdAdminBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAdminNotificationTemplatesIdAdmin>>,
+        TError,
+        {id: string;data: PutAdminNotificationTemplatesIdAdminBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPutAdminNotificationTemplatesIdAdminMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * Mẫu thông báo nội bộ cho admin, lễ tân, KTV (kênh app, email). Cần `NOTIFICATION_TEMPLATE:READ_ALL`.
+ * @summary View internal (admin/staff) notification template list
+ */
+export const getAdminNotificationTemplatesAdmin = (
+    
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/admin-notification-templates/admin`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getGetAdminNotificationTemplatesAdminInfiniteQueryKey = () => {
+    return [
+    'infinite', `/admin-notification-templates/admin`
+    ] as const;
+    }
+
+export const getGetAdminNotificationTemplatesAdminQueryKey = () => {
+    return [
+    `/admin-notification-templates/admin`
+    ] as const;
+    }
+
+    
+export const getGetAdminNotificationTemplatesAdminInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminNotificationTemplatesAdminInfiniteQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>> = ({ signal }) => getAdminNotificationTemplatesAdmin(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn,   retry: 3, retryDelay: 1000,  ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminNotificationTemplatesAdminInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>
+export type GetAdminNotificationTemplatesAdminInfiniteQueryError = unknown
+
+
+export function useGetAdminNotificationTemplatesAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>, TError = unknown>(
+  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary View internal (admin/staff) notification template list
+ */
+
+export function useGetAdminNotificationTemplatesAdminInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminNotificationTemplatesAdminInfiniteQueryOptions(options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary View internal (admin/staff) notification template list
+ */
+export const prefetchGetAdminNotificationTemplatesAdminInfiniteQuery = async <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+ queryClient: QueryClient,  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAdminNotificationTemplatesAdminInfiniteQueryOptions(options)
+
+  await queryClient.prefetchInfiniteQuery(queryOptions);
+
+  return queryClient;
+}
+
+
+
+export const getGetAdminNotificationTemplatesAdminQueryOptions = <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminNotificationTemplatesAdminQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>> = ({ signal }) => getAdminNotificationTemplatesAdmin(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn,   retry: 3, retryDelay: 1000,  ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminNotificationTemplatesAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>>
+export type GetAdminNotificationTemplatesAdminQueryError = unknown
+
+
+export function useGetAdminNotificationTemplatesAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminNotificationTemplatesAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary View internal (admin/staff) notification template list
+ */
+
+export function useGetAdminNotificationTemplatesAdmin<TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminNotificationTemplatesAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+/**
+ * @summary View internal (admin/staff) notification template list
+ */
+export const prefetchGetAdminNotificationTemplatesAdminQuery = async <TData = Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError = unknown>(
+ queryClient: QueryClient,  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotificationTemplatesAdmin>>, TError, TData>>, }
+
+  ): Promise<QueryClient> => {
+
+  const queryOptions = getGetAdminNotificationTemplatesAdminQueryOptions(options)
 
   await queryClient.prefetchQuery(queryOptions);
 
