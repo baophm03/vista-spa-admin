@@ -12,7 +12,8 @@ import type { AcademyCourse } from '@/api/models/academyCourse'
 import { useGetAcademyCourseVouchersAdmin } from '@/api/endpoints/academy-course-vouchers'
 import { useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
 import type { VoucherCategoryRow } from '@/pages/Vouchers/components/constants'
-import { getGetAcademyRegistrationsAdminQueryKey, postAcademyRegistrationsAdmin, usePutAcademyRegistrationsIdStatusAdmin } from '@/api/endpoints/academy'
+import { getAcademyRegistrationsIdAdmin, getGetAcademyRegistrationsAdminQueryKey, postAcademyRegistrationsAdmin, usePutAcademyRegistrationsIdStatusAdmin } from '@/api/endpoints/academy'
+import { useDeepLinkParam } from '@/utils/notificationLink'
 import { useGetAcademyCoursesAdmin } from '@/api/endpoints/academy'
 import { useGetUsersAdmin } from '@/api/endpoints/users'
 import { postUsersCustomersAdmin, useGetUsersCustomersAdmin } from '@/api/endpoints/customers'
@@ -115,6 +116,17 @@ export default function AcademyRegistrations() {
     setUpdateTarget(row)
     setViewOnly(true)
   }
+
+  // Deep-link từ thông báo: ?registration_id=<id> → mở chi tiết đăng ký
+  useDeepLinkParam('registration_id', (id) => {
+    void getAcademyRegistrationsIdAdmin(id)
+      .then((res) => {
+        const row = pickData<RegistrationRow | undefined>(res)
+        if (row) openView(row)
+        else message.warning('Không tìm thấy đăng ký')
+      })
+      .catch((error) => message.error(errorMessage(error, 'Không tìm thấy đăng ký')))
+  })
 
   const submitUpdate = async () => {
     if (!updateTarget) return

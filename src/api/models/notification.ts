@@ -7,6 +7,7 @@
  */
 import type { NotificationUserId } from './notificationUserId';
 import type { NotificationBody } from './notificationBody';
+import type { NotificationLink } from './notificationLink';
 import type { NotificationReadAt } from './notificationReadAt';
 import type { NotificationSentAt } from './notificationSentAt';
 
@@ -20,6 +21,8 @@ export interface Notification {
   event_key?: string;
   title: string;
   body?: NotificationBody;
+  /** Link đích khi bấm thông báo (route mini app / admin hoặc https://) */
+  link?: NotificationLink;
   channel?: string;
   is_read?: boolean;
   read_at?: NotificationReadAt;

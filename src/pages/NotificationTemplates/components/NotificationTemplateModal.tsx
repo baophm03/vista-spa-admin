@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { Form, type FormInstance, Modal, Space, Switch, Typography } from 'antd'
+import { Form, type FormInstance, Input, Modal, Space, Switch, Typography } from 'antd'
 import type { NotificationTemplate, NotificationTemplateUpdate } from '@/api/notificationTemplates'
 import VariableEditor, { VARIABLE_DRAG_TYPE, dragState, type VariableEditorHandle } from './VariableEditor'
 import {
@@ -30,6 +30,7 @@ interface NotificationTemplateModalProps {
   confirmLoading: boolean
   form: FormInstance<NotificationTemplateUpdate>
   appLabel?: string
+  audience?: 'customer' | 'admin'
 }
 
 export default function NotificationTemplateModal({
@@ -39,6 +40,7 @@ export default function NotificationTemplateModal({
   confirmLoading,
   form,
   appLabel,
+  audience = 'customer',
 }: NotificationTemplateModalProps) {
   const titleRef = useRef<VariableEditorHandle>(null)
   const bodyRef = useRef<VariableEditorHandle>(null)
@@ -51,6 +53,11 @@ export default function NotificationTemplateModal({
     const target = activeFieldRef.current === 'title' ? titleRef : bodyRef
     target.current?.insertVariable(variable)
     form.setFields([{ name: activeFieldRef.current, errors: [] }])
+  }
+
+  const insertLinkVariable = (variable: string) => {
+    form.setFieldValue('link', `${form.getFieldValue('link') ?? ''}{{${variable}}}`)
+    void form.validateFields(['link']).catch(() => undefined)
   }
 
   return (
@@ -99,6 +106,37 @@ export default function NotificationTemplateModal({
             </Form.Item>
             <Form.Item name="body" label="Nội dung" rules={[{ required: true, message: 'Nhập nội dung mẫu' }]}>
               <VariableEditor ref={bodyRef} multiline onFocus={() => { activeFieldRef.current = 'body' }} />
+            </Form.Item>
+            <Form.Item
+              name="link"
+              label="Link đích khi bấm thông báo"
+              extra={(
+                <>
+                  {audience === 'admin' ? 'Đường dẫn trang admin' : 'Đường dẫn trang mini app'} (bắt đầu bằng "/") hoặc https://... Để trống = không điều hướng.
+                  {!!editing.allowed_link_variables?.length && (
+                    <Space size={[6, 6]} wrap className="mt-2! flex!">
+                      {editing.allowed_link_variables.map((variable) => (
+                        <span
+                          key={variable}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => insertLinkVariable(variable)}
+                          onKeyDown={(event) => { if (event.key === 'Enter') insertLinkVariable(variable) }}
+                          style={{ ...chipStyle, cursor: 'pointer' }}
+                        >
+                          {VARIABLE_LABELS[variable] ?? variable}
+                        </span>
+                      ))}
+                    </Space>
+                  )}
+                </>
+              )}
+              rules={[
+                { max: 500, message: 'Link tối đa 500 ký tự' },
+                { pattern: /^(\/|https:\/\/|\{\{)\S*$/, message: 'Link phải bắt đầu bằng "/" hoặc "https://" và không chứa khoảng trắng' },
+              ]}
+            >
+              <Input allowClear placeholder={audience === 'admin' ? '/appointments?appointment_id={{appointment_id}}' : '/appointments/{{appointment_id}}'} />
             </Form.Item>
             <Form.Item name="is_enabled" label="Trạng thái" valuePropName="checked">
               <Switch

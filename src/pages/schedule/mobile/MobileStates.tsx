@@ -1,5 +1,6 @@
 import { Button, Skeleton } from 'antd'
 import { WarningOutlined } from '@ant-design/icons'
+import { isPermissionText } from '@/api/helpers'
 
 /** Trạng thái "Đang tải…": nhãn + 3 card khung xương (mobile/tablet). */
 export function MobileLoadingCards({ count = 3 }: { count?: number }) {
@@ -16,7 +17,18 @@ export function MobileLoadingCards({ count = 3 }: { count?: number }) {
 }
 
 /** Card lỗi tải: tiêu đề đỏ + mô tả + nút "Thử lại" căn phải. */
-export function MobileErrorCard({ title, onRetry }: { title: string; onRetry: () => void }) {
+export function MobileErrorCard({ title, onRetry, detail }: { title: string; onRetry: () => void; detail?: string }) {
+  if (isPermissionText(detail)) {
+    return (
+      <div role="alert" className="grid gap-2 rounded-lg border border-[#FFE0A3] bg-[#FFF8E6] px-4 py-4">
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-[#8A5A00]">
+          <WarningOutlined aria-hidden />
+          <span>Bạn chưa được cấp quyền xem mục này</span>
+        </div>
+        <p className="m-0 text-[13px] text-[#6F7071]">{detail}</p>
+      </div>
+    )
+  }
   return (
     <div role="alert" className="grid gap-2 rounded-lg border border-[#F5C2C7] bg-[#FDF1F2] px-4 py-4">
       <div className="flex items-center gap-2 text-[15px] font-semibold text-[#B42318]">

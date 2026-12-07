@@ -36,7 +36,8 @@ import ListPagination from '@/components/base/ListPagination'
 import ListFilterPopover from '@/components/base/ListFilterPopover'
 import MobileCards from '@/components/base/MobileCards'
 import TableEmpty from '@/components/base/TableEmpty'
-import { errorMessage, pickData } from '@/api/helpers'
+import { errorMessage, isForbiddenError, pickData } from '@/api/helpers'
+import ForbiddenNotice from '@/components/base/ForbiddenNotice'
 import { deleteProductCategoriesIdAdmin, getGetProductCategoriesAdminQueryKey, postProductCategoriesAdmin, putProductCategoriesIdAdmin, useGetProductCategoriesAdmin } from '@/api/endpoints/product-categories'
 import { deleteProductsIdAdmin, getGetProductsAdminQueryKey, getProductsIdAdmin, postProductsAdmin, putProductsIdAdmin, useGetProductsAdmin } from '@/api/endpoints/products'
 import { usePostFilesAdmin } from '@/api/endpoints/files'
@@ -394,7 +395,9 @@ export default function Products() {
           </Button>
         )}
       </div>
-      {productsQuery.isError ? (
+      {productsQuery.isError && isForbiddenError(productsQuery.error) ? (
+        <ForbiddenNotice error={productsQuery.error} />
+      ) : productsQuery.isError ? (
         <Alert type="error" showIcon title="Không tải được danh sách sản phẩm"
           action={<Button loading={productsQuery.isFetching} onClick={() => void productsQuery.refetch()}>Thử lại</Button>}
         />
@@ -625,7 +628,9 @@ export default function Products() {
           </Button>
         )}
       </div>
-      {allCategoriesQuery.isError ? (
+      {allCategoriesQuery.isError && isForbiddenError(allCategoriesQuery.error) ? (
+        <ForbiddenNotice error={allCategoriesQuery.error} />
+      ) : allCategoriesQuery.isError ? (
         <Alert type="error" showIcon title="Không tải được danh mục sản phẩm"
           action={<Button loading={allCategoriesQuery.isFetching} onClick={() => void allCategoriesQuery.refetch()}>Thử lại</Button>}
         />

@@ -109,14 +109,14 @@ export default function CardRankModal({ open, editing, form, saving, onCancel, o
             <Form.Item label="Ảnh mặt trước">
               <div role="group" aria-label="Ảnh mặt trước">
                 <Form.Item name="image_file_id" noStyle>
-                  <ServiceImageField allowReplace />
+                  <ServiceImageField allowReplace fit="contain" previewSize={{ width: 168, height: 96 }} />
                 </Form.Item>
               </div>
             </Form.Item>
             <Form.Item label="Ảnh mặt sau">
               <div role="group" aria-label="Ảnh mặt sau">
                 <Form.Item name="back_image_file_id" noStyle>
-                  <ServiceImageField allowReplace />
+                  <ServiceImageField allowReplace fit="contain" previewSize={{ width: 168, height: 96 }} />
                 </Form.Item>
               </div>
             </Form.Item>

@@ -4,6 +4,7 @@ export interface NotificationLike {
   event_key: string
   title?: string
   body?: string
+  link?: string | null
   is_read?: boolean
   sent_at?: string
   channel?: string

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { displayName } from '@/utils/displayName'
 import { Alert, Button, Checkbox, Form, Input, Modal, Select, Table, Tabs, Tag, Tooltip, message } from 'antd'
-import { BellOutlined, CheckOutlined, MailOutlined, SendOutlined } from '@ant-design/icons'
+import { BellOutlined, CheckOutlined, ExportOutlined, MailOutlined, SendOutlined } from '@ant-design/icons'
+import { useSearchParams } from 'react-router-dom'
 import MobileUI from '@/components/base/MobileUI'
 import PageTitle from '@/components/base/PageTitle'
 import StatCards, { type StatItem } from '@/components/base/StatCards'
@@ -23,6 +24,8 @@ import { Can } from '@casl/react'
 import { ability } from '@/configs/casl/ability'
 import { useBrandDateTime } from '@/themeRuntime'
 import NotificationModal from './components/NotificationModal'
+import { useOpenNotificationLink } from '@/utils/notificationLink'
+import { useProfileStore } from '@/stores/profile-store'
 
 interface NotificationRow {
   id: string
@@ -31,6 +34,7 @@ interface NotificationRow {
   channel?: 'app' | 'email'
   title?: string
   body?: string
+  link?: string | null
   is_read?: boolean
   sent_at?: string
 }
@@ -57,6 +61,10 @@ type NotificationTab = 'internal' | 'customer' | 'all'
 
 const PAGE_SIZE = 50
 
+// Chỉ link của thông báo nội bộ là route admin (link thông báo khách là route mini app)
+const ADMIN_EVENT_KEYS = new Set(ADMIN_EVENTS.map((event) => event.key))
+const adminLinkOf = (row: { event_key: string; link?: string | null }) => (ADMIN_EVENT_KEYS.has(row.event_key) ? row.link ?? null : null)
+
 const eventLabel = (key: string) =>
   EVENT_META[key]?.label ?? [...EVENTS, ...ADMIN_EVENTS].find((event) => event.key === key)?.label ?? key
 
@@ -69,6 +77,15 @@ export default function Notifications() {
     if (!canReadAll && tab !== 'internal') setTab('internal')
   }, [canReadAll, tab])
   const queryClient = useQueryClient()
+  const openNotificationLink = useOpenNotificationLink()
+  const [searchParams] = useSearchParams()
+  // Push / email mở /notifications?open=<link>: có quyền thì chuyển tới trang đích, không thì ở lại đây
+  const openParam = searchParams.get('open')
+  // Đợi profile (quyền CASL) tải xong mới kiểm tra quyền vào trang đích
+  const profileLoaded = useProfileStore((state) => Boolean(state.profile))
+  useEffect(() => {
+    if (openParam && profileLoaded) openNotificationLink(openParam, { replace: true })
+  }, [openParam, profileLoaded, openNotificationLink])
   const [page, setPage] = useState(1)
   // Tìm kiếm / lọc / sắp xếp (xử lý trên server để khớp phân trang)
   const [searchText, setSearchText] = useState('')
@@ -436,14 +453,26 @@ export default function Notifications() {
             key: 'actions',
             width: 90,
             fixed: 'right' as const,
-            render: (_, group: NotificationGroup<NotificationRow>) => group.unreadIds.length === 0 ? undefined : (
-              <RowActionsMenu
-                items={[{ key: 'mark_read', icon: <CheckOutlined />, label: 'Đánh dấu đã đọc' }]}
-                onSelect={(key) => {
-                  if (key === 'mark_read') void markRead(group)
-                }}
-              />
-            ),
+            render: (_, group: NotificationGroup<NotificationRow>) => {
+              const link = adminLinkOf(group.rep)
+              const items = [
+                ...(link ? [{ key: 'open', icon: <ExportOutlined />, label: 'Mở trang liên quan' }] : []),
+                ...(group.unreadIds.length ? [{ key: 'mark_read', icon: <CheckOutlined />, label: 'Đánh dấu đã đọc' }] : []),
+              ]
+              if (!items.length) return undefined
+              return (
+                <RowActionsMenu
+                  items={items}
+                  onSelect={(key) => {
+                    if (key === 'mark_read') void markRead(group)
+                    if (key === 'open') {
+                      if (group.unreadIds.length) void markRead(group)
+                      openNotificationLink(link)
+                    }
+                  }}
+                />
+              )
+            },
           },
         ]}
       />
@@ -467,9 +496,23 @@ export default function Notifications() {
               <MobileCardRow label="Đối tượng" value={audience(group)} />
               <MobileCardRow label="Thời gian" value={formatDateTime(group.sent_at)} />
             </div>
-            {group.unreadIds.length > 0 && (
+            {(group.unreadIds.length > 0 || adminLinkOf(group.rep)) && (
               <div className="mobile-card-actions">
-                <Button size="small" type="primary" icon={<CheckOutlined />} loading={markReadMutation.isPending} onClick={() => void markRead(group)}>Đánh dấu đã đọc</Button>
+                {adminLinkOf(group.rep) && (
+                  <Button
+                    size="small"
+                    icon={<ExportOutlined />}
+                    onClick={() => {
+                      if (group.unreadIds.length) void markRead(group)
+                      openNotificationLink(adminLinkOf(group.rep))
+                    }}
+                  >
+                    Mở trang
+                  </Button>
+                )}
+                {group.unreadIds.length > 0 && (
+                  <Button size="small" type="primary" icon={<CheckOutlined />} loading={markReadMutation.isPending} onClick={() => void markRead(group)}>Đánh dấu đã đọc</Button>
+                )}
               </div>
             )}
           </>

@@ -15,10 +15,6 @@ const orvalConfig = defineConfig({
           version: 5,
           useInfinite: true,
           usePrefetch: true,
-          options: {
-            retry: 3,
-            retryDelay: 1000,
-          }
         },
         mutator: {
           path: './src/api/mutator/custom-instance.ts',
