@@ -3,6 +3,8 @@ import { getProfileRoleNames, hasPagePermission, menuItems, resolveMenuKey, type
 import { useProfileStore } from '../stores/profile-store'
 import { useBrandRuntime } from '../themeRuntime'
 import links from '@/configs/links'
+import { useQueryClient } from '@tanstack/react-query'
+import { prefetchRoute } from '@/utils/prefetchRoutes'
 
 const { Sider } = Layout
 
@@ -56,7 +58,13 @@ function SidebarContent({
   onNavigate: (path: string) => void
 }) {
   const brand = useBrandRuntime()
+  const queryClient = useQueryClient()
   const filteredMenuItems = useFilteredMenuItems()
+  const prefetchFromEvent = (target: EventTarget) => {
+    const id = (target as HTMLElement).closest?.('[data-menu-id]')?.getAttribute('data-menu-id')
+    const path = id?.match(/-(\/\S*)$/)?.[1]
+    if (path) prefetchRoute(path, queryClient)
+  }
   return (
     <div className="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,var(--brand-dark)_0%,var(--brand-primary)_55%,color-mix(in_srgb,var(--brand-primary)_90%,black)_100%)]">
       <div className={`flex h-16 shrink-0 items-center ${collapsed ? 'justify-center' : 'justify-start'} gap-2.5 overflow-hidden border-b border-white/15 px-4`}>
@@ -78,7 +86,11 @@ function SidebarContent({
           </div>
         )}
       </div>
-      <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto pb-[120px]">
+      <div
+        className="sidebar-scroll min-h-0 flex-1 overflow-y-auto pb-[120px]"
+        onMouseOver={(event) => prefetchFromEvent(event.target)}
+        onTouchStart={(event) => prefetchFromEvent(event.target)}
+      >
         <Menu
           className={`${menuClassName} ${collapsed ? '[&_.ant-menu-item-group-title]:hidden!' : expandedMenuAlign}`}
           items={filteredMenuItems as MenuProps['items']}

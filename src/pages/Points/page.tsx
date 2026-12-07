@@ -16,7 +16,8 @@ import MobileCards, { MobileCardRow } from '../../components/base/MobileCards'
 import './points.css'
 import TableEmpty from '../../components/base/TableEmpty'
 import CustomerCodeHistoryModal from './components/CustomerCodeHistoryModal'
-import { errorMessage } from '../../api/helpers'
+import { errorMessage, isForbiddenError } from '../../api/helpers'
+import ForbiddenNotice from '@/components/base/ForbiddenNotice'
 import { getGetCardRanksAdminQueryKey, useDeleteCardRanksIdAdmin, useGetCardRanksAdmin, usePostCardRanksAdmin, usePutCardRanksIdAdmin } from '@/api/endpoints/card-ranks'
 import { useGetMembershipTransactionsAdmin } from '@/api/endpoints/memberships'
 import { usePostMembershipsUserIdPointsAdjustAdmin, usePostMembershipsUserIdRankOverrideAdmin, usePostMembershipsUserIdRecalculateAdmin } from '@/api/endpoints/memberships'
@@ -374,8 +375,8 @@ export default function Points() {
           ))}
           {ranks.map((r, index) => {
             // Ảnh thẻ admin upload (card_rank.image_file); không có ảnh → card màu theo theme
-            const front = fileSrc(r.image_file)
             const art = getRankCardArt(r.name)
+            const front = fileSrc(r.image_file) ?? (art ? `${import.meta.env.BASE_URL}rank-cards/${art}.png` : null)
             const templateArt = art && r.image_file?.file_name === art + '-front-template.png' ? art : undefined
             const fallback = RANK_THEMES[index % RANK_THEMES.length]
             const theme = r.color ? rankThemeFromColor(r.color, fallback) : fallback
@@ -472,7 +473,7 @@ export default function Points() {
             )
           })}
         </Row>
-        {ranksQuery.isError && ranks.length === 0 && <Alert type="error" showIcon title="Không tải được hạng thẻ" />}
+        {ranksQuery.isError && ranks.length === 0 && (isForbiddenError(ranksQuery.error) ? <ForbiddenNotice error={ranksQuery.error} /> : <Alert type="error" showIcon title="Không tải được hạng thẻ" />)}
         {!ranksQuery.isLoading && !ranksQuery.isError && ranks.length === 0 && (
           <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center', padding: '16px 0 0' }}>
             Chưa có hạng thẻ nào
@@ -571,7 +572,9 @@ export default function Points() {
           (column.key !== 'actions' || canAdjust || canOverride || canRecalc || canViewHistory),
         )}
       />}
-      {memberProfilesQuery.isError && !rows.length ? (
+      {memberProfilesQuery.isError && !rows.length && isForbiddenError(memberProfilesQuery.error) ? (
+        <ForbiddenNotice error={memberProfilesQuery.error} />
+      ) : memberProfilesQuery.isError && !rows.length ? (
         <Alert type="error" title="Không tải được danh sách thành viên" action={<Button size="small" onClick={() => void memberProfilesQuery.refetch()}>Thử lại</Button>} />
       ) : (
         <MobileCards
@@ -725,7 +728,9 @@ export default function Points() {
           },
         ]}
       />}
-      {historyQuery.isError && !historyRows.length ? (
+      {historyQuery.isError && !historyRows.length && isForbiddenError(historyQuery.error) ? (
+        <ForbiddenNotice error={historyQuery.error} />
+      ) : historyQuery.isError && !historyRows.length ? (
         <Alert type="error" title="Không tải được lịch sử điểm" action={<Button size="small" onClick={() => void historyQuery.refetch()}>Thử lại</Button>} />
       ) : (
         <MobileCards

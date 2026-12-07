@@ -10,7 +10,8 @@ import { ArrowLeftOutlined, ArrowRightOutlined, BellOutlined, DeleteOutlined, Ed
 import PageTitle from '../../components/base/PageTitle'
 import RowActionsMenu from '../../components/base/RowActionsMenu'
 import TableEmpty from '../../components/base/TableEmpty'
-import { errorMessage, pickData } from '../../api/helpers'
+import { errorMessage, isForbiddenError, pickData } from '../../api/helpers'
+import ForbiddenNotice from '@/components/base/ForbiddenNotice'
 import ListPagination from '../../components/base/ListPagination'
 import { useGetBranchesAdmin } from '@/api/endpoints/branches'
 import { getGetConfigQueryKey } from '@/api/endpoints/config'
@@ -106,7 +107,8 @@ export default function LuckyWheel() {
   const branchesQuery = useGetBranchesAdmin()
   const prizesQuery = useGetLuckyWheelsIdPrizesAdmin(selected?.id ?? '', { page: prizePage, limit: TABLE_PAGE_SIZE } as never)
   const spinPrizesQuery = useGetLuckyWheelsIdPrizesAdmin(selected?.id ?? '', { query: { enabled: spinModalOpen && Boolean(selected?.id) } })
-  const spinPrizes = spinPrizesQuery.data?.responseData ?? []
+  // Chỉ vẽ giải đang bật: khách chỉ thấy các giải này nên số múi hai bên phải giống nhau
+  const spinPrizes = (spinPrizesQuery.data?.responseData ?? []).filter((prize) => prize.is_active !== false)
   const spinsQuery = useGetLuckyWheelsIdSpinsAdmin(selected?.id ?? '', { page: spinPage, limit: TABLE_PAGE_SIZE } as never)
   const eligibleQuery = useGetLuckyWheelsIdEligibleCustomersAdmin(
     // eslint-disable-next-line
@@ -715,7 +717,8 @@ export default function LuckyWheel() {
                 </Button>
               </Can>
             </div>
-            {wheelsQuery.isError && <Alert type="error" showIcon message="Không tải được vòng quay" action={<Button size="small" onClick={() => void wheelsQuery.refetch()}>Thử lại</Button>} />}
+            {wheelsQuery.isError && isForbiddenError(wheelsQuery.error) && <ForbiddenNotice error={wheelsQuery.error} />}
+            {wheelsQuery.isError && !isForbiddenError(wheelsQuery.error) && <Alert type="error" showIcon message="Không tải được vòng quay" action={<Button size="small" onClick={() => void wheelsQuery.refetch()}>Thử lại</Button>} />}
             <Table<LuckyWheelRecord>
               className="desktop-only"
               rowKey="id"

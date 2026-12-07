@@ -158,3 +158,13 @@ export function printHtml(html: string): void {
   document.body.appendChild(frame)
   window.setTimeout(() => frame.remove(), 5 * 60_000)
 }
+
+/** Lỗi 403 (thiếu quyền) từ axios error. */
+export function isForbiddenError(err: unknown): boolean {
+  return (err as { response?: { status?: number } } | null)?.response?.status === 403
+}
+
+/** Chuỗi thông báo thiếu quyền do BE trả về ("Bạn không có quyền ..."). */
+export function isPermissionText(text?: string | null): boolean {
+  return !!text && text.includes('Bạn không có quyền')
+}

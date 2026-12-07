@@ -242,7 +242,7 @@ export default function ServiceTable({ categoryId, categories, branches, onChang
         </Can>
       </div>
       {listQuery.isError ? (
-        <ServiceListState message="Không tải được danh sách dịch vụ" onRetry={() => void listQuery.refetch()} />
+        <ServiceListState message="Không tải được danh sách dịch vụ" onRetry={() => void listQuery.refetch()} error={listQuery.error} />
       ) : (
         <>
           <Table<ServiceRow>

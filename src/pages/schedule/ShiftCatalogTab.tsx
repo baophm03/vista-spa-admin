@@ -127,7 +127,7 @@ export default function ShiftCatalogTab({ branches, access, loadingShared }: Pro
     {/* Mobile/tablet: trạng thái tải / lỗi / trống theo Figma */}
     {compact && (error || loading || !rows.length) ? (
       <div className="mb-3">
-        {error ? <MobileErrorCard title="Không tải được danh mục ca" onRetry={retry} />
+        {error ? <MobileErrorCard title="Không tải được danh mục ca" onRetry={retry} detail={error} />
           : loading ? <MobileLoadingCards />
             : <MobileEmptyCard title="Chưa có ca làm việc" />}
       </div>
