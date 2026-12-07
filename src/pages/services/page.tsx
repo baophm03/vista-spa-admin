@@ -178,7 +178,7 @@ export default function Services() {
       </div>
 
       {query.isError ? (
-        <ServiceListState message="Không tải được danh mục dịch vụ" onRetry={() => void query.refetch()} />
+        <ServiceListState message="Không tải được danh mục dịch vụ" onRetry={() => void query.refetch()} error={query.error} />
       ) : query.isLoading ? (
         <Row gutter={[16, 16]}>
           {[0, 1, 2].map((key) => (

@@ -362,7 +362,8 @@ export default function Appointments() {
         message.error(errorMessage(err))
       }
     })()
-  }, [])
+    // Chạy lại khi đang ở trang mà bấm thông báo khác (param đổi)
+  }, [searchParams.get('appointment_id')])
 
   const openQuickCustomer = () => {
     quickCustomerForm.resetFields()

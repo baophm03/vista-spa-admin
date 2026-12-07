@@ -70,6 +70,15 @@ export const VARIABLE_LABELS: Record<string, string> = {
   new_time: 'Thời gian mới',
   reason: 'Lý do / nội dung',
   course_name: 'Tên khóa học',
+  appointment_id: 'ID lịch hẹn',
+  treatment_id: 'ID liệu trình khách',
+  order_id: 'ID đơn hàng',
+  voucher_id: 'ID voucher',
+  content_id: 'ID bài viết',
+  content_path: 'Trang bài viết / video (tự động)',
+  claim_id: 'ID yêu cầu bảo hành',
+  registration_id: 'ID đăng ký khóa học',
+  question_id: 'ID câu hỏi hỗ trợ',
 }
 
 export const PREVIEW_VALUES: Record<string, string> = {

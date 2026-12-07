@@ -19,6 +19,7 @@ import { usePostFilesAdmin } from '@/api/endpoints/files'
 import { registerUploadedFile } from '@/hooks/useFileUrl'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
 import { useBrandDateTime } from '@/themeRuntime'
+import { useDeepLinkParam } from '@/utils/notificationLink'
 import WarrantyClaimCreateModal from './components/WarrantyClaimCreateModal'
 import WarrantyClaimDetailModal from './components/WarrantyClaimDetailModal'
 import WarrantyClaimRejectModal from './components/WarrantyClaimRejectModal'
@@ -31,6 +32,8 @@ export default function WarrantyClaims() {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [detailId, setDetailId] = useState<string | null>(null)
+  // Deep-link từ thông báo: ?claim_id=<id> → mở chi tiết yêu cầu bảo hành
+  useDeepLinkParam('claim_id', setDetailId)
   const [createOpen, setCreateOpen] = useState(false)
   const [rejectTarget, setRejectTarget] = useState<ClaimRow | null>(null)
   const [createForm] = Form.useForm()
