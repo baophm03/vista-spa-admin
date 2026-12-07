@@ -16,9 +16,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  LegacyBadRequestResponse,
-  PostWebhookBody,
-  Response
+  PostWebhook200,
+  PostWebhookBody
 } from '../models';
 
 import { customInstance } from '../mutator/custom-instance';
@@ -28,8 +27,8 @@ import { customInstance } from '../mutator/custom-instance';
 
 
 /**
- * POST `/webhook` — webhook. **Public, no authentication required.** This route currently has no authentication or authorization middleware attached. Body fields: `event`, `user_id`. Handled by `userProvider.delete`.
- * @summary Receive user consent revocation webhook
+ * POST `/webhook` — Zalo Mini App webhook URL. **No JWT; requires a valid `X-ZEvent-Signature`** = sha256(content + `ZALO_APP_API_KEY`) hex, content = payload values sorted by key (Zalo docs) or the raw JSON body. Missing/invalid signature → 401. Event `user.revoke.consent`: finds the user with `zalo_id == userId`, sets `zalo_id = null` and revokes the user's refresh session (the account is NOT deleted). Idempotent: unknown event, unknown or already-unlinked `userId` still return 200 `{ received: true }`.
+ * @summary Zalo Mini App webhook — unlink zalo_id when the user revokes consent
  */
 export const postWebhook = (
     postWebhookBody: PostWebhookBody,
@@ -37,7 +36,7 @@ export const postWebhook = (
 ) => {
       
       
-      return customInstance<Response>(
+      return customInstance<PostWebhook200>(
       {url: `/webhook`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: postWebhookBody, signal
@@ -47,7 +46,7 @@ export const postWebhook = (
   
 
 
-export const getPostWebhookMutationOptions = <TError = LegacyBadRequestResponse,
+export const getPostWebhookMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postWebhook>>, TError,{data: PostWebhookBody}, TContext>, }
 ): UseMutationOptions<Awaited<ReturnType<typeof postWebhook>>, TError,{data: PostWebhookBody}, TContext> => {
 
@@ -74,12 +73,12 @@ const {mutation: mutationOptions} = options ?
 
     export type PostWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof postWebhook>>>
     export type PostWebhookMutationBody = PostWebhookBody
-    export type PostWebhookMutationError = LegacyBadRequestResponse
+    export type PostWebhookMutationError = void
 
     /**
- * @summary Receive user consent revocation webhook
+ * @summary Zalo Mini App webhook — unlink zalo_id when the user revokes consent
  */
-export const usePostWebhook = <TError = LegacyBadRequestResponse,
+export const usePostWebhook = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postWebhook>>, TError,{data: PostWebhookBody}, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postWebhook>>,

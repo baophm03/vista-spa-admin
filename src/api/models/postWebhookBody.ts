@@ -7,6 +7,11 @@
  */
 
 export type PostWebhookBody = {
-  event?: string;
-  user_id?: string;
+  event: string;
+  /** Zalo Mini App ID */
+  appId: string;
+  /** Zalo user id (matches `users.zalo_id`) */
+  userId: string;
+  /** Event time (ms) */
+  timestamp?: number;
 };
