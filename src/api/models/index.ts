@@ -1144,6 +1144,7 @@ export * from './putAppointmentsIdStaffAdmin200';
 export * from './putAppointmentsIdStaffAdmin200AllOf';
 export * from './putAppointmentsIdStaffAdminBody';
 export * from './putAppointmentsIdStaffAdminBodyStaffId';
+export * from './putAuthMeBody';
 export * from './putBranchesIdAdmin200';
 export * from './putBranchesIdAdmin200AllOf';
 export * from './putCardRanksIdAdmin200';

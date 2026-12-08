@@ -33,6 +33,7 @@ import { UserAvatar } from '@/components/base/UserAvatar'
 import {
   isAdminRole,
   isUserRole,
+  profileFormValues,
   roleTagColor,
   type UserRow,
 } from './components/constants'
@@ -114,15 +115,9 @@ export default function Users() {
     if (!profileOpen) return
     const profile = pickData<StaffProfile>(profileDetailQuery.data)
     if (!profile) return
-    profileForm.setFieldsValue({
-      display_name: profile.display_name,
-      title: profile.title ?? '',
-      photo_file_id: (profile as any).photo_file?.id ?? profile.photo_file_id ?? '',
-      expertise: profile.expertise ?? '',
-      bio: profile.bio ?? '',
-      sort_order: profile.sort_order ?? 0,
-      show_in_app: profile.show_in_app !== false,
-    })
+    // Đang sửa dở thì không ghi đè (vd. vừa đổi ảnh → tải lại hồ sơ)
+    if (profileForm.isFieldsTouched()) return
+    profileForm.setFieldsValue(profileFormValues(profile))
   }, [profileOpen, profileDetailQuery.data, profileForm])
 
   // Legacy envelope: responseData = { count, rows, totalPages, currentPage }
@@ -265,7 +260,6 @@ export default function Users() {
         data: {
           display_name: values.display_name,
           title: values.title,
-          photo_file_id: values.photo_file_id || null,
           expertise: values.expertise,
           bio: values.bio,
           sort_order: values.sort_order ?? 0,
@@ -273,10 +267,22 @@ export default function Users() {
         },
       })
       message.success('Đã lưu hồ sơ chuyên viên')
-      setProfileOpen(false)
-      await UserProfilesQuery.refetch()
+      await Promise.all([UserProfilesQuery.refetch(), profileDetailQuery.refetch()])
     } catch (err) {
       message.error(errorMessage(err))
+    }
+  }
+
+  /** Ảnh đại diện ở đầu hồ sơ lưu ngay (giống hồ sơ khách hàng), không chờ nút Lưu */
+  const changeProfilePhoto = async (fileId: string | null) => {
+    if (!profileUser || !canUpdateUserProfile || !canManageUserRow(profileUser)) return
+    try {
+      await upsertProfileMutation.mutateAsync({ id: profileUser.id, data: { photo_file_id: fileId } })
+      message.success(fileId ? 'Đã đổi ảnh đại diện' : 'Đã gỡ ảnh đại diện')
+      await Promise.all([UserProfilesQuery.refetch(), profileDetailQuery.refetch()])
+    } catch (err) {
+      message.error(errorMessage(err))
+      throw err
     }
   }
 
@@ -477,6 +483,9 @@ export default function Users() {
         form={profileForm}
         open={profileOpen}
         profileUser={profileUser}
+        branchName={branches.find((branch) => branch.id === profileUser?.branch_id)?.name}
+        onEditAccount={profileUser && canManageUserRow(profileUser) ? () => { setProfileOpen(false); openModal(profileUser) } : undefined}
+        onPhotoChange={changeProfilePhoto}
         canUpdate={canUpdateUserProfile && !!profileUser && canManageUserRow(profileUser)}
         profileDetails={profileDetails}
         saving={upsertProfileMutation.isPending}

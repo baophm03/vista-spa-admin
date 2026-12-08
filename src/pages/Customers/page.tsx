@@ -223,6 +223,8 @@ export default function Customers() {
       setExporting(false)
     }
   }
+  // Tạm ẩn nút Xuất CSV — giữ logic để bật lại, xoá dòng này khi bỏ comment các nút
+  void [exporting, downloadCsv, DownloadOutlined]
 
   const openModal = async (customer?: CustomerProfileRow) => {
     form.resetFields()
@@ -360,11 +362,13 @@ export default function Customers() {
                 </Button>
               )}
               {renderFilterPopover()}
+              {/* Tạm ẩn nút Xuất CSV
               {profileAccess.canExport && (
                 <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void downloadCsv()} aria-label="Xuất CSV" title="Xuất CSV">
                   Xuất CSV
                 </Button>
               )}
+              */}
             </>
           ) : undefined
         }
@@ -381,7 +385,8 @@ export default function Customers() {
       {useCardLayout && (() => {
         // docs 6.2.1: tìm kiếm 1 hàng; N tool lẻ → Bộ lọc đứng riêng + nút tạo full width có tên,
         // N chẵn → 2 tool 1 hàng, nút tạo thu nhỏ cuối hàng
-        const toolCount = 1 + Number(profileAccess.canRead) + Number(profileAccess.canExport)
+        // Tạm ẩn Xuất CSV: bỏ canExport khỏi toolCount (khôi phục: + Number(profileAccess.canExport))
+        const toolCount = 1 + Number(profileAccess.canRead)
         const odd = toolCount % 2 === 1
         const gridCols = !odd && profileAccess.canManage ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2'
         return (
@@ -403,9 +408,11 @@ export default function Customers() {
               {profileAccess.canRead && (
                 <Button className="keep-label" icon={<QrcodeOutlined />} loading={qrLookupLoading} onClick={() => setScannerOpen(true)}>Quét QR</Button>
               )}
+              {/* Tạm ẩn nút Xuất CSV
               {profileAccess.canExport && (
                 <Button className="keep-label" icon={<DownloadOutlined />} loading={exporting} onClick={() => void downloadCsv()}>Xuất CSV</Button>
               )}
+              */}
               {profileAccess.canManage && (
                 <Button
                   type="primary"

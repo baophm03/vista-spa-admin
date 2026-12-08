@@ -1,0 +1,86 @@
+/* Trang Thông tin cá nhân (/profile) */
+.pf-page {
+  max-width: 1120px;
+}
+.pf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pf-stack {
+  display: grid;
+  gap: 16px;
+}
+.pf-identity-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--brand-border-soft, #eeeaf1);
+  text-align: center;
+}
+.pf-identity .pf-name {
+  margin: 4px 0 0 !important;
+  overflow-wrap: anywhere;
+}
+.pf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 0;
+}
+.pf-list {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0 0;
+}
+.pf-list-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0;
+}
+.pf-row dt {
+  margin-bottom: 2px;
+  color: #746b80;
+  font-size: 12px;
+}
+.pf-row dd {
+  margin: 0;
+  color: #302938;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.pf-empty {
+  color: #a9a3b3;
+  font-weight: 400;
+}
+.pf-footnote {
+  margin: 20px 0 0 !important;
+  font-size: 12px;
+}
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.pf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 991px) {
+  .pf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 575px) {
+  .pf-grid,
+  .pf-list-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-actions .ant-btn {
+    flex: 1;
+  }
+}
