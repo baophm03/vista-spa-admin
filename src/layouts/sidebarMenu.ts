@@ -222,6 +222,7 @@ export function canAccessPage(pathname: string, roles: string[] = [], isAdmin = 
 }
 
 export function getPageTitle(pathname: string) {
+  if (pathname === '/profile') return 'Thông tin cá nhân'
   const menuKey = resolveMenuKey(pathname)
   const item = menuItems
     .flatMap((entry) => ('children' in entry ? (entry.children ?? []) : []))

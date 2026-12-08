@@ -42,6 +42,7 @@ import ContentVideos from './pages/ContentPosts/ContentVideos'
 import AcademyRegistrations from './pages/AcademyRegistrations/page'
 import Imports from './pages/Imports/page'
 import Customers from './pages/Customers/page'
+import Profile from './pages/Profile/page'
 
 export default function App() {
   return (
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/settings/system" element={<SystemSettings />} />
           <Route path="/settings/integrations" element={<IntegrationSettings />} />
           <Route path="/roles" element={<Roles />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
