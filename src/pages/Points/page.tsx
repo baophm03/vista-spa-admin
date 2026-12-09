@@ -8,7 +8,6 @@ import { ArrowDownOutlined, ArrowUpOutlined, CrownOutlined, DeleteOutlined, Down
 import { useQueryClient } from '@tanstack/react-query'
 import { Can, useAbility } from '@casl/react'
 import { useBrandCurrency } from '@/themeRuntime'
-
 import PageTitle from '../../components/base/PageTitle'
 import RowActionsMenu from '../../components/base/RowActionsMenu'
 import ListPagination from '../../components/base/ListPagination'
@@ -19,8 +18,8 @@ import CustomerCodeHistoryModal from './components/CustomerCodeHistoryModal'
 import { errorMessage, isForbiddenError } from '../../api/helpers'
 import ForbiddenNotice from '@/components/base/ForbiddenNotice'
 import { getGetCardRanksAdminQueryKey, useDeleteCardRanksIdAdmin, useGetCardRanksAdmin, usePostCardRanksAdmin, usePutCardRanksIdAdmin } from '@/api/endpoints/card-ranks'
-import { useGetMembershipTransactionsAdmin } from '@/api/endpoints/memberships'
-import { usePostMembershipsUserIdPointsAdjustAdmin, usePostMembershipsUserIdRankOverrideAdmin, usePostMembershipsUserIdRecalculateAdmin } from '@/api/endpoints/memberships'
+import { useGetMembershipTransactionsAdmin,getGetMembershipTransactionsAdminQueryKey,  } from '@/api/endpoints/memberships'
+import { usePostMembershipsUserIdPointsAdjustAdmin, usePostMembershipsUserIdRankOverrideAdmin, usePostMembershipsUserIdRecalculateAdmin,} from '@/api/endpoints/memberships'
 import type { MembershipTransaction } from '../../api/models'
 import type { PostCardRanksAdminBody } from '../../api/models/postCardRanksAdminBody'
 import type { PutCardRanksIdAdminBody } from '../../api/models/putCardRanksIdAdminBody'
@@ -235,9 +234,10 @@ export default function Points() {
   if (historyProfileId) historyParams.user_id = historyProfileId
   if (historyDirection) historyParams.direction = historyDirection
   const historyQuery = useGetMembershipTransactionsAdmin(historyParams as never)
-  const historyData = (historyQuery.data?.responseData ?? (historyQuery.data as any)?.data ?? null) as { rows?: HistoryRow[]; count?: number } | null
-  const historyRows = historyData?.rows ?? []
-  const historyTotal = ((historyQuery.data as unknown as { meta?: { total?: number } } | null)?.meta?.total) ?? historyData?.count ?? historyRows.length
+const historyBody = historyQuery.data as { responseData?: unknown; data?: unknown; meta?: { total?: number } }| undefined
+const historyPayload = (historyBody?.responseData ?? historyBody?.data ?? null) as HistoryRow[] | { rows?: HistoryRow[]; count?: number } | null
+const historyRows: HistoryRow[] = Array.isArray(historyPayload) ? historyPayload : historyPayload?.rows ?? []
+const historyTotal = historyBody?.meta?.total ?? (Array.isArray(historyPayload) ? undefined : historyPayload?.count) ?? historyRows.length
 
   const rankName = (id?: string) => ranks.find((r) => r.id === id)?.name ?? '—'
 
@@ -253,7 +253,8 @@ export default function Points() {
       }
       await adjustMutation.mutateAsync({ userId: adjusting!.id, data: { delta: values.delta, reason: values.reason } })
       message.success('Đã điều chỉnh điểm')
-      await queryClient.invalidateQueries({ queryKey: ['membership-transactions'] })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       setAdjusting(null)
       form.resetFields()
       await memberProfilesQuery.refetch()
@@ -274,6 +275,8 @@ export default function Points() {
       const values = await overrideForm.validateFields()
       if (!overrideTarget || !values.rank_id) return
       await overrideMutation.mutateAsync({ userId: overrideTarget.row.id, data: { rank_id: values.rank_id, reason: values.reason.trim() } })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       message.success('Đã gán hạng mới')
       setOverrideTarget(null)
       overrideForm.resetFields()
@@ -287,6 +290,8 @@ export default function Points() {
   const doRecalc = async (row: MemberRow) => {
     try {
       await recalcMutation.mutateAsync({ userId: row.id })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       message.success('Đã tính lại hạng')
       await memberProfilesQuery.refetch()
     } catch (err) {
