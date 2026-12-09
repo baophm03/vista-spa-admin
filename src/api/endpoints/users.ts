@@ -33,6 +33,7 @@ import type {
   GetUsersAdminParams,
   LegacyBadRequestResponse,
   LegacyUnauthorizedResponse,
+  PutAuthMeBody,
   PutUsersIdAdminBody,
   Response,
   UserCreate
@@ -625,3 +626,68 @@ export const prefetchGetAuthMeQuery = async <TData = Awaited<ReturnType<typeof g
 
 
 
+/**
+ * PUT `/auth/me` — tài khoản đang đăng nhập tự sửa thông tin cá nhân: `full_name`, `birthday` (YYYY-MM-DD, null = xóa), `address`, `photo_file_id` (ảnh đại diện, null = gỡ). Email/SĐT, vai trò, cơ sở và hồ sơ Mini App do quản trị viên đổi. Trả về hồ sơ như GET `/auth/me`.
+ * @summary Update my personal information
+ */
+export const putAuthMe = (
+    putAuthMeBody: PutAuthMeBody,
+ ) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/me`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putAuthMeBody
+    },
+      );
+    }
+  
+
+
+export const getPutAuthMeMutationOptions = <TError = LegacyBadRequestResponse | LegacyUnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAuthMe>>, TError,{data: PutAuthMeBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof putAuthMe>>, TError,{data: PutAuthMeBody}, TContext> => {
+
+const mutationKey = ['putAuthMe'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAuthMe>>, {data: PutAuthMeBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  putAuthMe(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAuthMeMutationResult = NonNullable<Awaited<ReturnType<typeof putAuthMe>>>
+    export type PutAuthMeMutationBody = PutAuthMeBody
+    export type PutAuthMeMutationError = LegacyBadRequestResponse | LegacyUnauthorizedResponse
+
+    /**
+ * @summary Update my personal information
+ */
+export const usePutAuthMe = <TError = LegacyBadRequestResponse | LegacyUnauthorizedResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAuthMe>>, TError,{data: PutAuthMeBody}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAuthMe>>,
+        TError,
+        {data: PutAuthMeBody},
+        TContext
+      > => {
+
+      const mutationOptions = getPutAuthMeMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
