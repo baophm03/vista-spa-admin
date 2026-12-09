@@ -14,6 +14,7 @@ import { postNotificationsReadAllAdmin } from '../api/notificationsReadAll'
 import type { GetNotificationsAdminParams } from '../api/models/getNotificationsAdminParams'
 import { groupNotifications, type NotificationGroup } from '../utils/notificationGroups'
 import { useOpenNotificationLink } from '../utils/notificationLink'
+import { fileSrc } from '../hooks/useFileUrl'
 
 const { Header } = Layout
 
@@ -26,6 +27,7 @@ type AdminHeaderProps = {
   onToggleCollapsed: () => void
   onOpenMobileMenu: () => void
   onNavigateNotifications: () => void
+  onNavigateProfile: () => void
   onLogout: () => void
 }
 
@@ -35,6 +37,7 @@ export default function AdminHeader({
   onToggleCollapsed,
   onOpenMobileMenu,
   onNavigateNotifications,
+  onNavigateProfile,
   onLogout,
 }: AdminHeaderProps) {
   const profile = useProfileStore((state) => state.profile)
@@ -234,12 +237,14 @@ export default function AdminHeader({
                 ),
               },
               { type: 'divider' },
+              { key: 'profile', icon: <UserOutlined />, label: 'Thông tin cá nhân', onClick: onNavigateProfile },
+              { type: 'divider' },
               { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', onClick: onLogout },
             ],
           }}
         >
           <Space className="cursor-pointer">
-            <Avatar size={34} className="bg-[var(--brand-primary)]!" icon={<UserOutlined />}>
+            <Avatar size={34} src={fileSrc(profile?.photo_file as { path?: string | null } | null) || undefined} className="bg-[var(--brand-primary)]!" icon={<UserOutlined />}>
               {displayName.charAt(0).toUpperCase()}
             </Avatar>
             {/* Mobile: chỉ còn khung avatar; tên + vai trò chỉ hiện từ lg trở lên */}

@@ -3,6 +3,7 @@ import { brandColors } from './theme'
 import { getSettingsAdmin, getSettingsBrand } from '@/api/endpoints/settings'
 import type { BrandSettings } from './api/models/brandSettings'
 import { pickData } from './api/helpers'
+import links from './configs/links'
 
 /** Key màu giao diện trong localStorage (đọc đồng bộ trước khi login). */
 export const THEME_KEYS = {
@@ -169,6 +170,24 @@ export function applyCssVars() {
   root.setProperty('--md-on-surface-variant', '#49454F')
 }
 
+const DEFAULT_FAVICON = '/favicon.svg'
+
+/** Favicon = logo thương hiệu (GET /settings/brand); chưa có logo thì dùng /favicon.svg. */
+export function applyFavicon(logoPath = runtime.logoUrl) {
+  const href = logoPath
+    ? /^https?:\/\//i.test(logoPath) ? logoPath : `${links.imageEndpoint}/${logoPath.replace(/^\/+/, '')}`
+    : DEFAULT_FAVICON
+  let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']")
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    document.head.appendChild(link)
+  }
+  if (link.getAttribute('href') === href) return
+  link.removeAttribute('type')
+  link.href = href
+}
+
 /** Cập nhật brand + locale vào bộ nhớ/localStorage để các màn hình Admin refresh ngay. */
 export function applyBrandSettings(settings: BrandSettings) {
   const { brand, locale } = settings
@@ -195,6 +214,7 @@ export function applyBrandSettings(settings: BrandSettings) {
   localStorage.setItem(LOCALE_KEYS.currency, currency)
   runtime = { name, logoUrl, primaryColor, tertiaryColor, secondaryColor, backgroundColor, timezone, currency, language: 'vi' }
   applyCssVars()
+  applyFavicon(logoUrl)
   notify()
 }
 
@@ -337,3 +357,4 @@ export function formatCalendarDateTime(date: string, time?: string | null): stri
 
 // Áp CSS vars ngay khi load (kể cả trang login, đọc từ localStorage).
 applyCssVars()
+applyFavicon()
