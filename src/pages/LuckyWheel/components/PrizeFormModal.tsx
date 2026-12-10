@@ -34,18 +34,25 @@ export default function PrizeFormModal({ open, form, editingPrize, prizes = [], 
         <Form.Item name="name" label="Tên giải" rules={[{ required: true, message: 'Nhập tên giải' }]}>
           <Input placeholder="VD: Voucher giảm 100k" />
         </Form.Item>
-        <Space style={{ display: 'flex' }}>
-          <Form.Item name="prize_type" label="Loại giải" rules={[{ required: true }]} style={{ flex: 1 }}>
-            <Select options={Object.keys(PRIZE_TYPE_META).map((k) => ({ value: k, label: PRIZE_TYPE_META[k].label }))} />
+        <Space style={{ display: 'flex' }} wrap>
+          <Form.Item name="prize_type" label="Loại giải" rules={[{ required: true }]} style={{ flex: '1 1 55%', minWidth: 170 }}>
+            <Select
+              style={{ width: '100%', minWidth: 170 }}
+              popupMatchSelectWidth={false}
+              options={Object.keys(PRIZE_TYPE_META).map((k) => ({ value: k, label: PRIZE_TYPE_META[k].label }))}
+            />
           </Form.Item>
           <Form.Item
             name="weight"
             label="Trọng số"
-            rules={[{ required: true, message: 'Nhập trọng số' }]}
-            style={{ flex: 1 }}
-            tooltip="Số phần cơ hội của giải này. Trọng số càng lớn thì càng dễ trúng; để 0 là không bao giờ trúng."
+            rules={[
+              { required: true, message: 'Nhập trọng số' },
+              { type: 'integer', min: 0, message: 'Trọng số phải là số nguyên không âm' },
+            ]}
+            style={{ flex: '1 1 45%', minWidth: 140 }}
+            tooltip="Trọng số là số nguyên không âm. Trọng số càng lớn thì càng dễ trúng; để 0 là không bao giờ trúng."
           >
-            <InputNumber min={0} style={{ width: '100%' }} placeholder="VD: 10" />
+            <InputNumber min={0} step={1} style={{ width: '100%' }} placeholder="VD: 10" />
           </Form.Item>
         </Space>
         <Form.Item noStyle shouldUpdate={(prev, cur) => prev.weight !== cur.weight || prev.name !== cur.name || prev.is_active !== cur.is_active}>
@@ -107,6 +114,11 @@ export default function PrizeFormModal({ open, form, editingPrize, prizes = [], 
                 <Form.Item name="points" label="Số điểm tặng" rules={[{ required: true }]}>
                   <InputNumber min={1} style={{ width: '100%' }} />
                 </Form.Item>
+              ) : null}
+              {getFieldValue('prize_type') === 'PRODUCT' ? (
+                <Typography.Paragraph type="secondary">
+                  Nhập tên hiện vật ở ô “Tên giải” (VD: Túi vải Vista). Hệ thống chỉ ghi nhận trúng giải, nhân viên trao quà trực tiếp rồi bấm xác nhận đã nhận thưởng.
+                </Typography.Paragraph>
               ) : null}
               {getFieldValue('prize_type') === 'VOUCHER' ? (
                 <Form.Item name="voucher_id" label="Voucher cấp khi trúng" rules={[{ required: true, message: 'Chọn voucher' }]}>
