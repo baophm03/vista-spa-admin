@@ -20,7 +20,7 @@ import { fileSrc, resolveFileSrc, useFileUrlMap } from '@/hooks/useFileUrl'
 import type { Branch } from '@/api/models'
 import { formatServicePrice, type ServiceCategoryRow, type ServiceRow } from './serviceTypes'
 
-const DEFAULT_COLUMNS = ['service', 'branch', 'price', 'duration', 'points', 'status']
+const DEFAULT_COLUMNS = ['cover','service', 'branch', 'price', 'duration', 'points', 'status']
 
 interface ServiceTableProps {
   /** uuid danh mục, hoặc 'none' = dịch vụ chưa có danh mục */
@@ -180,25 +180,30 @@ export default function ServiceTable({ categoryId, categories, branches, onChang
   const coverSrc = (row: ServiceRow) => fileSrc(row.image_file) ?? resolveFileSrc(urlMap, row.image_file_id)
 
   const dataColumns: Record<string, NonNullable<TableColumnsType<ServiceRow>[number]>> = {
+    cover: {
+  key: 'cover',
+  title: 'Ảnh',
+  width: 76,
+  render: (_value, row) => {
+    const image = coverSrc(row)
+    return image
+      ? <img src={image} alt="" width={44} height={44} style={{ display: 'block', objectFit: 'cover', borderRadius: 6 }} />
+      : <AppstoreOutlined aria-hidden style={{ fontSize: 24 }} />
+  },
+},
     service: {
-      key: 'service',
-      title: 'Dịch vụ',
-      dataIndex: 'title',
-      render: (value: string, row) => {
-        const image = coverSrc(row)
-        return (
-          <Space align="start">
-            {image && <img src={image} alt="" width={44} height={44} style={{ objectFit: 'cover', borderRadius: 6 }} />}
-            <div>
-              <div style={{ fontWeight: 500 }}>{value}</div>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {row.description}
-              </Typography.Text>
-            </div>
-          </Space>
-        )
-      },
-    },
+  key: 'service',
+  title: 'Dịch vụ',
+  dataIndex: 'title',
+  render: (value: string, row) => (
+    <div>
+      <div style={{ fontWeight: 500 }}>{value}</div>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        {row.description}
+      </Typography.Text>
+    </div>
+  ),
+},
     branch: { key: 'branch', title: 'Cơ sở', dataIndex: 'branch_id', width: 140, render: branchName },
     price: { key: 'price', title: 'Giá niêm yết', render: (_value, row) => priceLabel(row) },
     duration: { key: 'duration', title: 'Thời lượng', dataIndex: 'duration_minutes', render: (value?: number | null) => (value ? `${value} phút` : 'Theo cấu hình') },
