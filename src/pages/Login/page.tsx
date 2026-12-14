@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { usePostAuthLogin } from '@/api/endpoints/auth'
 import { pickData, errorMessage } from '../../api/helpers'
 import { useAuthStore } from '../../stores/auth-store'
 import { useProfileStore, type AdminProfile } from '../../stores/profile-store'
-import { useBrandRuntime } from '../../themeRuntime'
+import { loadPublicBrand, useBrandRuntime } from '../../themeRuntime'
 import links from '../../configs/links'
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
 
@@ -33,6 +33,10 @@ export default function Login() {
   const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({})
   const [alert, setAlert] = useState('')
   const loginMutation = usePostAuthLogin()
+
+  useEffect(() => {
+    loadPublicBrand()
+  }, [])
 
   const validate = () => {
     const next: typeof errors = {}

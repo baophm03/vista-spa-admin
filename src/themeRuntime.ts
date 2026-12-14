@@ -227,6 +227,15 @@ export function applyThemeColors(colors: { primary?: string; tertiary?: string }
   notify()
 }
 
+/** Trang login (chưa có token): lấy brand công khai từ GET /settings/brand để có logo/tên/màu; lỗi thì dùng bản đã cache. */
+export async function loadPublicBrand() {
+  try {
+    applyBrandSettings(pickData<BrandSettings>(await getSettingsBrand()))
+  } catch {
+    // giữ nguyên giá trị cache/mặc định
+  }
+}
+
 /** Tải brand settings từ server sau khi đăng nhập; fallback về GET /settings legacy nếu lỗi. */
 export async function refreshThemeFromServer() {
   try {
