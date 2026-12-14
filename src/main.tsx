@@ -11,10 +11,6 @@ import './oneSignal'
 import './index.css'
 import './mobile-ui.css'
 
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('/OneSignalSDKWorker.js').catch((error) => console.warn('SW register error', error))
-}
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
