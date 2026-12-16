@@ -484,7 +484,7 @@ export default function LuckyWheel() {
       cancelText: 'Hủy',
       onOk: async () => {
         try {
-          // prize_type chỉ nhận VOUCHER / POINTS / SERVICE / NONE (ràng buộc CSDL)
+          // prize_type chỉ nhận VOUCHER / POINTS / SERVICE / PRODUCT / NONE (ràng buộc CSDL)
           const sampleList = [
             { name: 'Voucher Giảm 50%', prize_type: 'VOUCHER', weight: 10 },
             { name: 'Liệu trình Chăm sóc da', prize_type: 'SERVICE', weight: 20 },

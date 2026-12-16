@@ -14,5 +14,6 @@ export const WheelPrizePrizeType = {
   VOUCHER: 'VOUCHER',
   POINTS: 'POINTS',
   SERVICE: 'SERVICE',
+  PRODUCT: 'PRODUCT',
   NONE: 'NONE',
 } as const;
