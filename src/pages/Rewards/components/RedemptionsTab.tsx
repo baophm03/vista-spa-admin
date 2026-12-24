@@ -13,6 +13,7 @@ import {
 } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { CheckOutlined, StopOutlined } from '@ant-design/icons'
+import { useAbility } from '@casl/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBrandDateTime } from '@/themeRuntime'
 import RowActionsMenu from '@/components/base/RowActionsMenu'
@@ -27,6 +28,9 @@ import { REDEMPTION_META, type RewardRedemptionRow } from './constants'
 
 export default function RedemptionsTab() {
   const { formatDateTime } = useBrandDateTime()
+  const ability = useAbility()
+  const canMarkUsed = ability.can('REDEEM_ADMIN', 'REWARD')
+  const canCancel = ability.can('CANCEL', 'REWARD_REDEMPTION')
   const [page, setPage] = useState(1)
   const [customerSearchInput, setCustomerSearchInput] = useState('')
   const [customerSearch, setCustomerSearch] = useState('')
@@ -83,11 +87,12 @@ export default function RedemptionsTab() {
   }
 
   const actions = (row: RewardRedemptionRow) => row.status === 'ISSUED' ? [
-    ...(Number(row.reward?.benefit_amount ?? 0) > 0 ? [] : [{ key: 'used', icon: <CheckOutlined />, label: 'Đã dùng' }]),
-    { key: 'cancel', icon: <StopOutlined />, label: 'Hủy lượt đổi', danger: true },
+    ...(canMarkUsed && Number(row.reward?.benefit_amount ?? 0) <= 0 ? [{ key: 'used', icon: <CheckOutlined />, label: 'Đã dùng' }] : []),
+    ...(canCancel ? [{ key: 'cancel', icon: <StopOutlined />, label: 'Hủy lượt đổi', danger: true }] : []),
   ] : []
 
   const runAction = (row: RewardRedemptionRow, key: string) => {
+    if (!actions(row).some((action) => action.key === key)) return
     if (key === 'used') void markUsed(row)
     if (key === 'cancel') {
       setCancelTarget(row)
@@ -159,7 +164,7 @@ export default function RedemptionsTab() {
       {!loading && (!redemptionsQuery.isError || rows.length > 0) && <Table<RewardRedemptionRow>
         className="desktop-only max-lg:hidden!"
         rowKey="id" dataSource={rows}
-        columns={columns}
+        columns={columns.filter((column) => column.key !== 'actions' || canMarkUsed || canCancel)}
         scroll={{ x: 1050 }}
         pagination={false}
       />}

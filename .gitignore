@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# PWA service worker sinh ra khi chạy dev
+dev-dist

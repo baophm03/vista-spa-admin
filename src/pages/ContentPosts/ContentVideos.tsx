@@ -3,7 +3,7 @@ import dayjs from 'dayjs'
 import type { TableColumnsType } from 'antd'
 import { AppstoreOutlined, BarsOutlined, DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, FilterOutlined, PlayCircleFilled, PlusOutlined, SendOutlined, StarFilled, StarOutlined, UndoOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { useAbility } from '@casl/react'
-import { Alert, App, Avatar, Button, Empty, Form, Input, InputNumber, Modal, Popover, Segmented, Select, Spin, Switch, Tabs, Tag, Typography } from 'antd'
+import { Alert, Avatar, Button, Empty, Form, Input, InputNumber, Modal, Popover, Segmented, Select, Spin, Switch, Tabs, Tag, Typography, message } from 'antd'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/api/mutator/custom-instance'
 import { postFilesAdmin } from '@/api/endpoints/files'
@@ -126,7 +126,6 @@ function LocalVideoPreview({ file, cover }: { file: File; cover?: string }) {
 
 function VideoFilePicker({ value, onChange, hasStoredFile }: { value?: File | null; onChange?: (file: File | null) => void; hasStoredFile?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const { message } = App.useApp()
   const configQuery = useGetConfig(undefined, { query: { staleTime: 60_000 } })
   const maxVideoMb = Number(pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['content.max_video_mb']) || 100
 
@@ -209,7 +208,6 @@ function VideoCover({ url, cover, videoSrc }: { url?: string; cover?: string; vi
 }
 
 function CoverPicker({ value, onChange, file, storedSrc }: { value?: string; onChange?: (value: string) => void; file?: File | null; storedSrc?: string }) {
-  const { message } = App.useApp()
   const inputRef = useRef<HTMLInputElement>(null)
   const [previewSrc, setPreviewSrc] = useState<string>()
   useEffect(() => {
@@ -253,7 +251,6 @@ function CoverPicker({ value, onChange, file, storedSrc }: { value?: string; onC
 
 export default function ContentVideos() {
   const ability = useAbility()
-  const { modal, message } = App.useApp()
   const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
   const videosQuery = useQuery({ queryKey: [VIDEO_PATH], queryFn: ({ signal }) => loadVideos(signal) })
@@ -374,10 +371,10 @@ export default function ContentVideos() {
         if (key === 'edit') setEditor(video)
         if (key === 'publish') void updateVideo(video, { status: 'published' })
         if (key === 'unpublish') {
-          modal.confirm({ title: 'Gỡ video này?', okText: 'Gỡ video', cancelText: 'Hủy', onOk: () => updateVideo(video, { status: 'archived' }) })
+          Modal.confirm({ title: 'Gỡ video này?', okText: 'Gỡ video', cancelText: 'Hủy', onOk: () => updateVideo(video, { status: 'archived' }) })
         }
         if (key === 'delete') {
-          modal.confirm({
+          Modal.confirm({
             title: 'Xóa video này?', okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
             onOk: () => runWrite(async () => {
               await apiClient.delete(videoPath(video.id))
@@ -420,10 +417,10 @@ export default function ContentVideos() {
             if (key === 'hide') void runWrite(() => persistCategory({ ...row, isActive: false }, row))
             if (key === 'delete') {
               if (videos.some((video) => video.categoryId === row.id)) {
-                modal.warning({ title: 'Không xóa được danh mục này', content: 'Danh mục đang có video tham chiếu. Hãy chuyển các video sang danh mục khác trước khi xóa.' })
+                Modal.warning({ title: 'Không xóa được danh mục này', content: 'Danh mục đang có video tham chiếu. Hãy chuyển các video sang danh mục khác trước khi xóa.' })
                 return
               }
-              modal.confirm({
+              Modal.confirm({
                 title: 'Xóa danh mục này?', okText: 'Xóa', cancelText: 'Hủy', okButtonProps: { danger: true },
                 onOk: () => runWrite(async () => {
                   await apiClient.delete(categoryPath(row.id))

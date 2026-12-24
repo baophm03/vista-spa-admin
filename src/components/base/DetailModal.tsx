@@ -26,6 +26,8 @@ interface DetailModalProps<K extends string> {
   footer?: ReactNode
   /** Class thêm cho root modal (style riêng từng trang) */
   className?: string
+  /** Chiều rộng desktop (mặc định 1040) — mobile vẫn full màn hình theo CSS */
+  width?: number
   navLabel?: string
   children: ReactNode
 }
@@ -41,6 +43,7 @@ export default function DetailModal<K extends string>({
   onTabChange,
   footer,
   className = '',
+  width = 1040,
   navLabel = 'Mục chi tiết',
   children,
 }: DetailModalProps<K>) {
@@ -50,7 +53,7 @@ export default function DetailModal<K extends string>({
       onCancel={onClose}
       footer={null}
       centered
-      width={1040}
+      width={width}
       rootClassName={`detail-modal ${className}`.trim()}
       title={null}
       destroyOnHidden

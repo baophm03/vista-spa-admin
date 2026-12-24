@@ -2,7 +2,7 @@ import ResponsiveTable from '@/components/base/ResponsiveTable'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Form, Space, Switch, Tabs, Tooltip, Typography, message } from 'antd'
-import { EditOutlined } from '@ant-design/icons'
+import { EditOutlined, LinkOutlined } from '@ant-design/icons'
 import MobileUI from '@/components/base/MobileUI'
 import PageTitle from '@/components/base/PageTitle'
 import TableEmpty from '@/components/base/TableEmpty'
@@ -83,13 +83,13 @@ function TemplateTab({ audience }: { audience: Audience }) {
 
   const openEditor = (template: NotificationTemplate) => {
     setEditing(template)
-    form.setFieldsValue({ title: template.title ?? '', body: template.body ?? '', is_enabled: template.is_enabled })
+    form.setFieldsValue({ title: template.title ?? '', body: template.body ?? '', is_enabled: template.is_enabled, link: template.link ?? '' })
   }
 
   const save = async () => {
     if (!editing) return
     const values = await form.validateFields()
-    updateMutation.mutate({ id: editing.id, data: values })
+    updateMutation.mutate({ id: editing.id, data: { ...values, link: values.link?.trim() || null } })
   }
 
   const grouped = useMemo(() => {
@@ -130,6 +130,11 @@ function TemplateTab({ audience }: { audience: Audience }) {
         <Typography.Paragraph className="mb-0! mt-1!" type="secondary" ellipsis={{ rows: 2, tooltip: previewTemplate(template.body) }}>
           {previewTemplate(template.body) || 'Chưa có nội dung'}
         </Typography.Paragraph>
+        {template.link && (
+          <Typography.Text type="secondary" className="mt-1! block text-xs" ellipsis={{ tooltip: template.link }}>
+            <LinkOutlined /> {template.link}
+          </Typography.Text>
+        )}
       </div>
     )
   }
@@ -179,6 +184,7 @@ function TemplateTab({ audience }: { audience: Audience }) {
         confirmLoading={updateMutation.isPending}
         form={form}
         appLabel={appLabel}
+        audience={audience}
       />
     </>
   )

@@ -1,6 +1,6 @@
 import { fileSrc } from '@/hooks/useFileUrl'
 import { displayName } from '@/utils/displayName'
-import { getRankCardArt, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
+import { getRankCardArt, rankCardImageBox, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
 import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
 import { useRef, useState } from 'react'
 import { Alert, Button, Col, Form, Input, Modal, Row, Select, Skeleton, Space, Table, Tabs, Tag, Typography, message } from 'antd'
@@ -8,7 +8,6 @@ import { ArrowDownOutlined, ArrowUpOutlined, CrownOutlined, DeleteOutlined, Down
 import { useQueryClient } from '@tanstack/react-query'
 import { Can, useAbility } from '@casl/react'
 import { useBrandCurrency } from '@/themeRuntime'
-
 import PageTitle from '../../components/base/PageTitle'
 import RowActionsMenu from '../../components/base/RowActionsMenu'
 import ListPagination from '../../components/base/ListPagination'
@@ -16,10 +15,11 @@ import MobileCards, { MobileCardRow } from '../../components/base/MobileCards'
 import './points.css'
 import TableEmpty from '../../components/base/TableEmpty'
 import CustomerCodeHistoryModal from './components/CustomerCodeHistoryModal'
-import { errorMessage } from '../../api/helpers'
+import { errorMessage, isForbiddenError } from '../../api/helpers'
+import ForbiddenNotice from '@/components/base/ForbiddenNotice'
 import { getGetCardRanksAdminQueryKey, useDeleteCardRanksIdAdmin, useGetCardRanksAdmin, usePostCardRanksAdmin, usePutCardRanksIdAdmin } from '@/api/endpoints/card-ranks'
-import { useGetMembershipTransactionsAdmin } from '@/api/endpoints/memberships'
-import { usePostMembershipsUserIdPointsAdjustAdmin, usePostMembershipsUserIdRankOverrideAdmin, usePostMembershipsUserIdRecalculateAdmin } from '@/api/endpoints/memberships'
+import { useGetMembershipTransactionsAdmin,getGetMembershipTransactionsAdminQueryKey,  } from '@/api/endpoints/memberships'
+import { usePostMembershipsUserIdPointsAdjustAdmin, usePostMembershipsUserIdRankOverrideAdmin, usePostMembershipsUserIdRecalculateAdmin,} from '@/api/endpoints/memberships'
 import type { MembershipTransaction } from '../../api/models'
 import type { PostCardRanksAdminBody } from '../../api/models/postCardRanksAdminBody'
 import type { PutCardRanksIdAdminBody } from '../../api/models/putCardRanksIdAdminBody'
@@ -234,9 +234,10 @@ export default function Points() {
   if (historyProfileId) historyParams.user_id = historyProfileId
   if (historyDirection) historyParams.direction = historyDirection
   const historyQuery = useGetMembershipTransactionsAdmin(historyParams as never)
-  const historyData = (historyQuery.data?.responseData ?? (historyQuery.data as any)?.data ?? null) as { rows?: HistoryRow[]; count?: number } | null
-  const historyRows = historyData?.rows ?? []
-  const historyTotal = ((historyQuery.data as unknown as { meta?: { total?: number } } | null)?.meta?.total) ?? historyData?.count ?? historyRows.length
+const historyBody = historyQuery.data as { responseData?: unknown; data?: unknown; meta?: { total?: number } }| undefined
+const historyPayload = (historyBody?.responseData ?? historyBody?.data ?? null) as HistoryRow[] | { rows?: HistoryRow[]; count?: number } | null
+const historyRows: HistoryRow[] = Array.isArray(historyPayload) ? historyPayload : historyPayload?.rows ?? []
+const historyTotal = historyBody?.meta?.total ?? (Array.isArray(historyPayload) ? undefined : historyPayload?.count) ?? historyRows.length
 
   const rankName = (id?: string) => ranks.find((r) => r.id === id)?.name ?? '—'
 
@@ -252,7 +253,8 @@ export default function Points() {
       }
       await adjustMutation.mutateAsync({ userId: adjusting!.id, data: { delta: values.delta, reason: values.reason } })
       message.success('Đã điều chỉnh điểm')
-      await queryClient.invalidateQueries({ queryKey: ['membership-transactions'] })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       setAdjusting(null)
       form.resetFields()
       await memberProfilesQuery.refetch()
@@ -273,6 +275,8 @@ export default function Points() {
       const values = await overrideForm.validateFields()
       if (!overrideTarget || !values.rank_id) return
       await overrideMutation.mutateAsync({ userId: overrideTarget.row.id, data: { rank_id: values.rank_id, reason: values.reason.trim() } })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       message.success('Đã gán hạng mới')
       setOverrideTarget(null)
       overrideForm.resetFields()
@@ -286,6 +290,8 @@ export default function Points() {
   const doRecalc = async (row: MemberRow) => {
     try {
       await recalcMutation.mutateAsync({ userId: row.id })
+      await queryClient.invalidateQueries({ queryKey: getGetMembershipTransactionsAdminQueryKey() })
+      setHistoryPage(1)
       message.success('Đã tính lại hạng')
       await memberProfilesQuery.refetch()
     } catch (err) {
@@ -375,8 +381,7 @@ export default function Points() {
           {ranks.map((r, index) => {
             // Ảnh thẻ admin upload (card_rank.image_file); không có ảnh → card màu theo theme
             const front = fileSrc(r.image_file)
-            const art = getRankCardArt(r.name)
-            const templateArt = art && r.image_file?.file_name === art + '-front-template.png' ? art : undefined
+            const templateArt = front ? (getRankCardArt(r.name) ?? 'diamond') : undefined
             const fallback = RANK_THEMES[index % RANK_THEMES.length]
             const theme = r.color ? rankThemeFromColor(r.color, fallback) : fallback
             const RankIcon = theme.icon
@@ -434,6 +439,7 @@ export default function Points() {
                         src={front}
                         alt={'Ảnh thẻ ' + r.name}
                         art={templateArt}
+                        imageBox={r.image_file?.file_name === templateArt + '-front-template.png' ? undefined : rankCardImageBox(templateArt)}
                         code={RANK_CARD_FRONT_LAYOUT[templateArt].previewCode}
                         loading="lazy"
                         className="relative mb-2 w-full aspect-[3281/1875]"
@@ -472,7 +478,7 @@ export default function Points() {
             )
           })}
         </Row>
-        {ranksQuery.isError && ranks.length === 0 && <Alert type="error" showIcon title="Không tải được hạng thẻ" />}
+        {ranksQuery.isError && ranks.length === 0 && (isForbiddenError(ranksQuery.error) ? <ForbiddenNotice error={ranksQuery.error} /> : <Alert type="error" showIcon title="Không tải được hạng thẻ" />)}
         {!ranksQuery.isLoading && !ranksQuery.isError && ranks.length === 0 && (
           <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center', padding: '16px 0 0' }}>
             Chưa có hạng thẻ nào
@@ -571,7 +577,9 @@ export default function Points() {
           (column.key !== 'actions' || canAdjust || canOverride || canRecalc || canViewHistory),
         )}
       />}
-      {memberProfilesQuery.isError && !rows.length ? (
+      {memberProfilesQuery.isError && !rows.length && isForbiddenError(memberProfilesQuery.error) ? (
+        <ForbiddenNotice error={memberProfilesQuery.error} />
+      ) : memberProfilesQuery.isError && !rows.length ? (
         <Alert type="error" title="Không tải được danh sách thành viên" action={<Button size="small" onClick={() => void memberProfilesQuery.refetch()}>Thử lại</Button>} />
       ) : (
         <MobileCards
@@ -725,7 +733,9 @@ export default function Points() {
           },
         ]}
       />}
-      {historyQuery.isError && !historyRows.length ? (
+      {historyQuery.isError && !historyRows.length && isForbiddenError(historyQuery.error) ? (
+        <ForbiddenNotice error={historyQuery.error} />
+      ) : historyQuery.isError && !historyRows.length ? (
         <Alert type="error" title="Không tải được lịch sử điểm" action={<Button size="small" onClick={() => void historyQuery.refetch()}>Thử lại</Button>} />
       ) : (
         <MobileCards

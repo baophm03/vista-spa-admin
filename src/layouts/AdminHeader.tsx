@@ -13,6 +13,8 @@ import { errorMessage, pickData, pickMeta } from '../api/helpers'
 import { postNotificationsReadAllAdmin } from '../api/notificationsReadAll'
 import type { GetNotificationsAdminParams } from '../api/models/getNotificationsAdminParams'
 import { groupNotifications, type NotificationGroup } from '../utils/notificationGroups'
+import { useOpenNotificationLink } from '../utils/notificationLink'
+import { fileSrc } from '../hooks/useFileUrl'
 
 const { Header } = Layout
 
@@ -25,6 +27,7 @@ type AdminHeaderProps = {
   onToggleCollapsed: () => void
   onOpenMobileMenu: () => void
   onNavigateNotifications: () => void
+  onNavigateProfile: () => void
   onLogout: () => void
 }
 
@@ -34,11 +37,13 @@ export default function AdminHeader({
   onToggleCollapsed,
   onOpenMobileMenu,
   onNavigateNotifications,
+  onNavigateProfile,
   onLogout,
 }: AdminHeaderProps) {
   const profile = useProfileStore((state) => state.profile)
   const queryClient = useQueryClient()
   const [bellOpen, setBellOpen] = useState(false)
+  const openNotificationLink = useOpenNotificationLink()
   const notificationsQuery = useGetNotificationsAdmin(BELL_PARAMS, { query: { refetchInterval: 60_000 } })
   const notificationRows = pickData<NotificationGroup['rep'][] | { rows?: NotificationGroup['rep'][] }>(notificationsQuery.data)
   const groups = groupNotifications(Array.isArray(notificationRows) ? notificationRows : notificationRows?.rows ?? [])
@@ -67,7 +72,7 @@ export default function AdminHeader({
   const openGroup = (group: NotificationGroup<NotificationGroup['rep']>) => {
     if (group.unreadIds.length) void markRead(group.unreadIds).catch(() => undefined)
     setBellOpen(false)
-    onNavigateNotifications()
+    openNotificationLink(group.rep.link)
   }
 
   const markAllRead = async () => {
@@ -232,12 +237,14 @@ export default function AdminHeader({
                 ),
               },
               { type: 'divider' },
+              { key: 'profile', icon: <UserOutlined />, label: 'Thông tin cá nhân', onClick: onNavigateProfile },
+              { type: 'divider' },
               { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', onClick: onLogout },
             ],
           }}
         >
           <Space className="cursor-pointer">
-            <Avatar size={34} className="bg-[var(--brand-primary)]!" icon={<UserOutlined />}>
+            <Avatar size={34} src={fileSrc(profile?.photo_file as { path?: string | null } | null) || undefined} className="bg-[var(--brand-primary)]!" icon={<UserOutlined />}>
               {displayName.charAt(0).toUpperCase()}
             </Avatar>
             {/* Mobile: chỉ còn khung avatar; tên + vai trò chỉ hiện từ lg trở lên */}

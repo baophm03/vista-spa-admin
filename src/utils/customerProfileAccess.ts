@@ -57,7 +57,10 @@ export function getCustomerProfileAccess(user: CurrentUserInfo | null): Customer
     return role?.receptionist === true || name === 'le tan' || name === 'rec' || name === 'receptionist'
   })
   const isTechnician = roles.some((role) => {
-    return normalizeRoleName(role?.code) === 'ktv'
+    const code = normalizeRoleName(role?.code)
+    const name = normalizeRoleName(role?.role_name)
+    // Mã vai trò hiện tại là `staff`; `ktv` và tên vai trò được giữ để hỗ trợ dữ liệu cũ.
+    return code === 'staff' || code === 'ktv' || name.includes('ktv') || name.includes('ky thuat vien') || name === 'technician'
   })
   const canRead = isAdmin || isReceptionist || isTechnician
   const canManage = isAdmin || isReceptionist

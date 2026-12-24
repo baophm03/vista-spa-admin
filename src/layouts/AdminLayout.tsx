@@ -117,6 +117,7 @@ export default function AdminLayout() {
             onToggleCollapsed={() => setCollapsed((current) => !current)}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onNavigateNotifications={() => navigate('/notifications')}
+            onNavigateProfile={() => navigate('/profile')}
             onLogout={logout}
           />
 

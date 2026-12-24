@@ -11,7 +11,8 @@ import StatCards from '@/components/base/StatCards'
 import { errorMessage, pickData, pickMeta } from '@/api/helpers'
 import { formatCurrency, formatDateTime, useBrandCurrency } from '@/themeRuntime'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
-import { getGetProductOrdersAdminQueryKey, useGetProductOrdersAdmin, putProductOrdersIdAdmin } from '@/api/endpoints/product-orders'
+import { getGetProductOrdersAdminQueryKey, getProductOrdersIdAdmin, useGetProductOrdersAdmin, putProductOrdersIdAdmin } from '@/api/endpoints/product-orders'
+import { useDeepLinkParam } from '@/utils/notificationLink'
 import OrderDetailModal from './components/OrderDetailModal'
 import OrderPaymentModal from './components/OrderPaymentModal'
 import {
@@ -38,6 +39,16 @@ export default function Orders() {
   const [paymentFilter, setPaymentFilter] = useState<OrderPaymentStatus | undefined>()
   const [detail, setDetail] = useState<ProductOrderRow | null>(null)
   const [payTarget, setPayTarget] = useState<ProductOrderRow | null>(null)
+  // Deep-link từ thông báo: ?order_id=<id> → mở chi tiết đơn hàng
+  useDeepLinkParam('order_id', (id) => {
+    void getProductOrdersIdAdmin(id)
+      .then((res) => {
+        const order = pickData<ProductOrderRow | undefined>(res)
+        if (order) setDetail(order)
+        else message.warning('Không tìm thấy đơn hàng')
+      })
+      .catch((error) => message.error(errorMessage(error, 'Không tìm thấy đơn hàng')))
+  })
 
   const ordersQuery = useGetProductOrdersAdmin({
     page,

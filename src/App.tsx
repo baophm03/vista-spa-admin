@@ -34,6 +34,7 @@ import Rewards from './pages/Rewards/page'
 import AcademyCourses from './pages/AcademyCourses/page'
 import AccessLogs from './pages/AccessLogs/page'
 import WarrantyClaims from './pages/WarrantyClaims/page'
+import SupportQuestions from './pages/SupportQuestions/page'
 import Commissions from './pages/Commissions/page'
 import DiscountRules from './pages/DiscountRules/page'
 import ContentPosts from './pages/ContentPosts/page'
@@ -41,6 +42,7 @@ import ContentVideos from './pages/ContentPosts/ContentVideos'
 import AcademyRegistrations from './pages/AcademyRegistrations/page'
 import Imports from './pages/Imports/page'
 import Customers from './pages/Customers/page'
+import Profile from './pages/Profile/page'
 
 export default function App() {
   return (
@@ -77,6 +79,7 @@ export default function App() {
           <Route path="/health-records" element={<HealthRecords />} />
           <Route path="/rewards" element={<Rewards />} />
           <Route path="/warranty-claims" element={<WarrantyClaims />} />
+          <Route path="/support-questions" element={<SupportQuestions />} />
           <Route path="/commissions" element={<Commissions />} />
           <Route path="/discount-rules" element={<DiscountRules />} />
           <Route path="/branches" element={<Branches />} />
@@ -87,6 +90,7 @@ export default function App() {
           <Route path="/settings/system" element={<SystemSettings />} />
           <Route path="/settings/integrations" element={<IntegrationSettings />} />
           <Route path="/roles" element={<Roles />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

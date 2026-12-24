@@ -1,0 +1,89 @@
+/* Chi tiết nhân sự — bổ sung cho detail-modal.css (dùng chung token --dm-*) */
+.detail-modal .ud-zalo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Xem trước thẻ chuyên viên — mô phỏng thẻ 2 cột ở trang Chuyên viên của Mini App */
+.detail-modal .ud-preview {
+  width: 184px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--dm-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.detail-modal .ud-preview-photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--dm-soft);
+  color: var(--brand-primary);
+  font-size: 44px;
+  font-weight: 600;
+}
+.detail-modal .ud-preview-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-modal .ud-preview-hidden {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(48 41 56 / 72%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+}
+.detail-modal .ud-preview-body {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+.detail-modal .ud-preview-name {
+  overflow: hidden;
+  color: var(--dm-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail-modal .ud-preview-sub {
+  color: var(--dm-sub);
+  font-size: 12px;
+  line-height: 18px;
+}
+.detail-modal .ud-preview-expertise {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.detail-modal .ud-shifts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 60%;
+}
+.detail-modal .ud-form-hint {
+  margin-bottom: 16px;
+}
+.detail-modal .ud-head-title {
+  color: var(--dm-sub);
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .detail-modal .ud-day {
+    flex-wrap: wrap;
+  }
+  .detail-modal .ud-shifts {
+    max-width: none;
+    justify-content: flex-start;
+  }
+}

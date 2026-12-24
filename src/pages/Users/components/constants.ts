@@ -1,10 +1,20 @@
+import type { StaffProfile } from '@/api/models/staffProfile'
+
 export interface UserRow {
   id: string
   zalo_name?: string
   /** Ảnh Zalo lưu khi nhân viên cấp quyền trên Mini App */
   zalo_avatar?: string | null
+  /** Zalo ID — có khi nhân viên đã đăng nhập Mini App bằng Zalo */
+  zalo_id?: string | null
+  full_name?: string | null
   email?: string
   phone?: string
+  birthday?: string | null
+  address?: string | null
+  ref_code?: string | null
+  note?: string | null
+  created_at?: string
   branch_id?: string | null
   is_active?: boolean
   is_admin?: boolean
@@ -29,4 +39,16 @@ export function roleTagColor(code?: string | null): string {
   if (normalized === 'rec') return 'orange'
   if (normalized === 'admin') return 'red'
   return 'purple'
+}
+
+/** Giá trị form "Hồ sơ trên app" từ hồ sơ đã lưu (dùng khi mở hồ sơ và khi bấm Hủy) */
+export function profileFormValues(profile: StaffProfile) {
+  return {
+    display_name: profile.display_name,
+    title: profile.title ?? '',
+    expertise: profile.expertise ?? '',
+    bio: profile.bio ?? '',
+    sort_order: profile.sort_order ?? 0,
+    show_in_app: profile.show_in_app !== false,
+  }
 }

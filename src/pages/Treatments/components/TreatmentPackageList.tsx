@@ -215,6 +215,32 @@ export default function TreatmentPackageList({ kind }: { kind: PackageKind }) {
   )
 
   const packageColumns: TableColumnsType<TreatmentPackageRow> = [
+     {
+    title: 'Ảnh bìa',
+    key: 'image',
+    width: 80,
+    render: (_value, row) => {
+      const image = packageImage(row)
+      return image ? (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 8, display: 'block' }}
+        />
+      ) : (
+        <span
+          aria-hidden
+          style={{
+            width: 48, height: 48, borderRadius: 8, background: '#f5f5f5', color: '#bfbfbf',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <PictureOutlined />
+        </span>
+      )
+    },
+  },
     {
       title: isSingle ? 'Dịch vụ lẻ' : 'Gói liệu trình',
       key: 'name',

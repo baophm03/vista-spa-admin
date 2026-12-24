@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ExpandOutlined, MinusOutlined, PlusOutlined, ReloadOutlined, SwapOutlined } from '@ant-design/icons'
 import { Button, Modal } from 'antd'
 import dayjs from 'dayjs'
-import { getRankCardArt, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
+import { getRankCardArt, rankCardImageBox, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
 import { fileSrc } from '@/hooks/useFileUrl'
 import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
 
@@ -42,37 +42,32 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
 
   const uploadedSrc = fileSrc(imageFile)
   const uploadedBackSrc = fileSrc(backImageFile)
-  const art = getRankCardArt(rankName)
-  if (!uploadedSrc && !uploadedBackSrc && !art) return null
+  // Khung vô hình cố định tỉ lệ thẻ: mã thẻ/ngày luôn đặt đúng vị trí, dù admin thay bằng ảnh khác
+  const art = getRankCardArt(rankName) ?? 'diamond'
+  if (!uploadedSrc && !uploadedBackSrc) return null
 
-  const imageBase = import.meta.env.BASE_URL + 'rank-cards/' + art
-  const faceWidth = (back: boolean) => (art === 'gold' || (art === 'diamond' && back)) ? '133.5%' : '124.6%'
   const reset = () => { rotateTo(0, 0); setZoom(100) }
 
-  const frontSrc = uploadedSrc ?? (art ? imageBase + '.png' : uploadedBackSrc) ?? undefined
-  const backSrc = uploadedSrc || art ? uploadedBackSrc ?? (art ? imageBase + '-back.png' : undefined) : undefined
+  const frontSrc = uploadedSrc ?? uploadedBackSrc ?? undefined
+  const backSrc = uploadedSrc ? uploadedBackSrc ?? undefined : undefined
   const uploadedFit = 'absolute inset-0 size-full object-contain'
-  const frontFit = uploadedSrc || !art ? uploadedFit : undefined
-  const bundledFit = 'absolute left-1/2 top-1/2 h-[127.5%] max-w-none -translate-x-1/2 -translate-y-1/2'
   // Uploaded artwork can have its own layout. Only write over this rank's blank template.
-  const layout = art && (!uploadedSrc || imageFile?.file_name === art + '-front-template.png')
-    ? RANK_CARD_FRONT_LAYOUT[art] : undefined
+  const layout = uploadedSrc ? RANK_CARD_FRONT_LAYOUT[art] : undefined
+  const isTemplateFile = imageFile?.file_name === art + '-front-template.png'
   const code = customerCode?.trim()
   const dates = layout?.dateColumns.length ? [achievedAt, expiresAt].flatMap((value) => {
     const date = value ? dayjs(value) : null
     return date?.isValid() ? [date.format('MM'), date.format('YY')] : ['', '']
   }) : []
-  const renderFront = (alt: string, preview = false) => art && layout && frontSrc ? (
+  const renderFront = (alt: string, preview = false) => layout && frontSrc ? (
     <RankCardFrontArtwork
       key={frontSrc}
       src={frontSrc}
       alt={alt}
       art={art}
       code={code}
-      className={uploadedSrc
-        ? 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 aspect-[3281/1875] ' + (preview ? 'w-[112%]' : 'w-full')
-        : bundledFit}
-      width={uploadedSrc ? undefined : faceWidth(false)}
+      imageBox={isTemplateFile ? undefined : rankCardImageBox(art)}
+      className={'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 aspect-[3281/1875] ' + (preview ? 'w-[112%]' : 'w-full')}
     >
       {dates.map((value, index) => value && (
         <span key={index} className="customer-rank-card-date" style={{ left: layout.dateColumns[index] + '%', width: '32cqw', textAlign: 'center', fontFamily: 'Arial, sans-serif', fontSize: '22.5cqw', scale: '0.1', color: '#111' }}>
@@ -81,8 +76,7 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
       ))}
     </RankCardFrontArtwork>
   ) : (
-    <img src={frontSrc} alt={alt} draggable={false} className={frontFit ?? bundledFit}
-      style={frontFit ? undefined : { width: faceWidth(false) }} />
+    <img src={frontSrc} alt={alt} draggable={false} className={uploadedFit} />
   )
 
   return (
@@ -167,8 +161,7 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
                   >
                     {back ? (
                       <img draggable={false} src={backSrc} decoding="async" fetchPriority="low" alt="Mặt sau"
-                        className={uploadedBackSrc ? uploadedFit : bundledFit}
-                        style={uploadedBackSrc ? undefined : { width: faceWidth(true) }} />
+                        className={uploadedFit} />
                     ) : renderFront('Mặt trước')}
                   </div>
                 )

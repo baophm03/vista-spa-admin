@@ -67,7 +67,7 @@ function wheelSlicePath(from: number, to: number) {
 }
 
 /** Tách tên giải thành tối đa 2 dòng ngắn để vừa trong múi */
-function wrapLabel(text: string, max: number): string[] {
+function wrapLabel(text: string, max: number, maxLines = 2): string[] {
   const words = text.replace(/\n/g, ' ').trim().split(/\s+/)
   const lines: string[] = []
   let cur = ''
@@ -80,8 +80,8 @@ function wrapLabel(text: string, max: number): string[] {
     }
   }
   if (cur) lines.push(cur)
-  const out = lines.slice(0, 2).map((line) => (line.length > max ? `${line.slice(0, max - 1)}…` : line))
-  if (lines.length > 2) out[1] = `${out[1].replace(/…$/, '')}…`
+  const out = lines.slice(0, maxLines).map((line) => (line.length > max ? `${line.slice(0, max - 1)}…` : line))
+  if (lines.length > maxLines) out[maxLines - 1] = `${out[maxLines - 1].replace(/…$/, '')}…`
   return out
 }
 
@@ -202,9 +202,13 @@ export default function WheelSpinModal({
   const displayPrizes = useMemo(() => buildBalancedWheelPrizes(prizes), [prizes])
   const segmentCount = displayPrizes.length
   const segAngle = 360 / segmentCount
-  const labelMax = segmentCount > 12 ? 8 : 10
-  const fontSize = segmentCount > 12 ? 7.5 : 9
-  const iconSize = segmentCount > 12 ? 15 : 20
+  const fontSize = segmentCount >= 13 ? 6.5 : segmentCount >= 9 ? 7.5 : segmentCount >= 7 ? 8.5 : 9
+  const iconSize = segmentCount >= 13 ? 13 : segmentCount >= 9 ? 16 : 20
+  // Bề rộng chữ tối đa = dây cung của múi tại vị trí chữ (chừa lề) để không lấn múi bên cạnh
+  const textRadius = WHEEL_RADIUS * 0.58
+  const textWidth = 2 * textRadius * Math.sin(Math.PI / segmentCount) * 0.8
+  const labelMax = Math.max(5, Math.floor(textWidth / (fontSize * 0.56)))
+  const labelLines = segmentCount >= 9 ? 3 : 2
 
   const prize = result?.prize ?? null
   const isWinningResult = Boolean(
@@ -478,10 +482,10 @@ export default function WheelSpinModal({
                     ? WHEEL_ODD_LAST_STYLE
                     : WHEEL_SLICE_STYLES[index % WHEEL_SLICE_STYLES.length]
                 const tier = prizeTier(item)
-                const label = wrapLabel(item.name || PRIZE_TYPE_META[item.prize_type ?? '']?.label || 'Phần quà', labelMax)
+                const label = wrapLabel(item.name || PRIZE_TYPE_META[item.prize_type ?? '']?.label || 'Phần quà', labelMax, labelLines)
                 const iconScale = iconSize / 24
-                const textY = -(WHEEL_RADIUS * 0.56)
-                const iconY = -(WHEEL_RADIUS * 0.76)
+                const textY = -textRadius
+                const iconY = -(WHEEL_RADIUS * 0.8)
                 const highlighted = highlightedSegmentIndex === index
                 return (
                   <g key={item.id ?? index}>
@@ -504,6 +508,9 @@ export default function WheelSpinModal({
                             key={li}
                             x={0}
                             y={textY - ((label.length - 1) * (fontSize + 1.5)) / 2 + li * (fontSize + 1.5) + fontSize / 3}
+                            {...(line.length * fontSize * 0.56 > textWidth
+                              ? { textLength: textWidth, lengthAdjust: 'spacingAndGlyphs' as const }
+                              : {})}
                           >
                             {line}
                           </tspan>

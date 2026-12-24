@@ -379,7 +379,7 @@ export default function DayOffTab({ branches, staff, access, loadingShared }: Pr
     {/* Mobile/tablet: trạng thái tải / lỗi / trống / không có kết quả theo Figma */}
     {showCompactState ? (
       <div className="mb-3">
-        {error ? <MobileErrorCard title="Không tải được ngày nghỉ" onRetry={retry} />
+        {error ? <MobileErrorCard title="Không tải được ngày nghỉ" onRetry={retry} detail={error} />
           : loading ? <MobileLoadingCards />
             : activeFilterCount ? <MobileEmptyCard title="Không có kết quả" description="Thử đổi từ khóa hoặc bộ lọc" />
               : <MobileEmptyCard title="Chưa có đăng ký nghỉ" />}

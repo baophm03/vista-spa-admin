@@ -12,6 +12,7 @@ import {
   GiftOutlined,
   HistoryOutlined,
   ProfileOutlined,
+  QuestionCircleOutlined,
   SafetyOutlined,
   SettingOutlined,
   ShoppingOutlined,
@@ -74,6 +75,7 @@ export const menuItems: MenuItem[] = [
       },
       { key: '/rewards', icon: createElement(GiftOutlined), label: 'Quà & Lượt đổi', permission: { action: 'READ', subject: 'REWARD' } },
       { key: '/warranty-claims', icon: createElement(FileTextOutlined), label: 'Bảo hành gói liệu trình', permission: { action: 'READ', subject: 'WARRANTY_CLAIM' }, hideForKtv: true },
+      { key: '/support-questions', icon: createElement(QuestionCircleOutlined), label: 'Câu hỏi hỗ trợ', permission: { action: 'READ', subject: 'SUPPORT_QUESTION' }, hideForKtv: true },
     ],
   },
   {
@@ -220,6 +222,7 @@ export function canAccessPage(pathname: string, roles: string[] = [], isAdmin = 
 }
 
 export function getPageTitle(pathname: string) {
+  if (pathname === '/profile') return 'Thông tin cá nhân'
   const menuKey = resolveMenuKey(pathname)
   const item = menuItems
     .flatMap((entry) => ('children' in entry ? (entry.children ?? []) : []))

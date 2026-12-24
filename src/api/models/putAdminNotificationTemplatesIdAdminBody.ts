@@ -9,5 +9,10 @@
 export type PutAdminNotificationTemplatesIdAdminBody = {
   title?: string;
   body?: string;
+  /**
+   * Link đích (route admin, bắt đầu bằng / hoặc https://, có thể chứa biến link)
+   * @nullable
+   */
+  link?: string | null;
   is_enabled?: boolean;
 };

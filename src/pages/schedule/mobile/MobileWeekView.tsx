@@ -144,7 +144,7 @@ export default function MobileWeekView<Row>({
       {loading ? (
         <MobileLoadingCards />
       ) : error ? (
-        <MobileErrorCard title="Không tải được lịch làm việc" onRetry={onRetry} />
+        <MobileErrorCard title="Không tải được lịch làm việc" onRetry={onRetry} detail={error} />
       ) : weekEmpty && !ownStaff ? (
         <MobileEmptyCard title="Chưa có lịch làm việc" />
       ) : staffDays.length === 0 ? (
