@@ -1,0 +1,42 @@
+# ==========================================
+# Author:         Quach Dac Duc Manh
+# Email:          quachdacducmanhk16@siu.edu.vn
+# Phone:          +84 396 677 325
+# -----------------------------------
+# Created:        2026-12-25
+# LastEditTime:   2026-12-25
+# Version:        1.0
+# Status:         New
+# ==========================================
+
+services:
+  app:
+    container_name: ${ENVIRONMENT_NAME}-${PROJECT_NAME}
+    image: ${APP_IMAGE}
+    volumes:
+      - ${MOUNT_DATA_FOLDER}/${PROJECT_NAME}:/data
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "7"
+        compress: "true"
+    ports:
+      - "127.0.0.1:${PORT_APP}:80"
+    restart: unless-stopped
+    pull_policy: always
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - meu-solutions-production
+
+networks:
+  meu-solutions-production:
+    external: true
+    name: meu-solutions-production
