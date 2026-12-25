@@ -12,7 +12,7 @@
 # ==========================================
 
 export project_name="vista-admin"
-export image_name="registry.gitlab.com/meu-solutions.com/vista/frontend"
+export image_name="registry.gitlab.com/meu-solutions/vista/frontend"
 export environment_name="production"
 
 export image_tag="production"
