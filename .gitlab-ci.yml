@@ -34,7 +34,7 @@ source:
   stage: source
   <<: *job_base
   tags:
-    - runner-inet-149
+    - runner-builder
   before_script:
     - echo "source=$CI_PIPELINE_SOURCE ref=$CI_COMMIT_REF_NAME sha=$CI_COMMIT_SHORT_SHA"
   script:
@@ -48,7 +48,7 @@ build:image:
   stage: build
   <<: *job_base
   tags:
-    - runner-inet-149
+    - runner-builder
   dependencies:
     - source
   before_script:
