@@ -18,7 +18,6 @@ type OneSignalSdk = {
 type OneSignalWindow = Window & { OneSignalDeferred?: Array<(sdk: OneSignalSdk) => void | Promise<void>> }
 
 const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-// Domain thật dùng app OneSignal riêng (VITE_ONESIGNAL_APP_ID); localhost dùng app dev
 const appId: string | undefined = import.meta.env.VITE_ONESIGNAL_APP_ID || (isLocalhost ? links.oneSignalDevAppId : undefined)
 
 export const isPushSupported = Boolean(
@@ -46,16 +45,12 @@ if (isPushSupported && appId) {
   document.head.append(script)
 }
 
-/** Gắn thiết bị với nhân viên (external_id = users.id) để BE đẩy đúng người. */
 export const oneSignalLogin = (userId: string) => run((sdk) => sdk.login(userId))
 
-/** Gỡ thiết bị khỏi nhân viên khi đăng xuất, tránh máy dùng chung nhận nhầm thông báo. */
 export const oneSignalLogout = () => run((sdk) => sdk.logout())
 
-/** Xin quyền thông báo (phải gọi từ thao tác bấm của người dùng). */
 export const requestPushPermission = () => run((sdk) => sdk.Notifications.requestPermission())
 
-/** Thông báo đến khi trang đang mở: báo cho trang hiện toast (nếu đang xem) và hủy bản hệ điều hành. Trả về hàm hủy đăng ký. */
 export function onForegroundPush(handler: (notification: PushNotification, pageVisible: boolean) => void) {
   let off: (() => void) | undefined
   let cancelled = false
@@ -63,7 +58,6 @@ export function onForegroundPush(handler: (notification: PushNotification, pageV
     const listener = (event: ForegroundEvent) => {
       const pageVisible = document.visibilityState === 'visible'
       handler(event.notification, pageVisible)
-      // Trang đang xem: ẩn bản của hệ điều hành (đã có toast). Phiên bản SDK cũ không hỗ trợ thì bỏ qua.
       if (pageVisible) {
         try {
           event.preventDefault()

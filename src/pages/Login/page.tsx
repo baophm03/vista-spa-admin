@@ -43,7 +43,6 @@ const writeRemembered = (value: string | null) => {
     if (value) localStorage.setItem(REMEMBER_KEY, value)
     else localStorage.removeItem(REMEMBER_KEY)
   } catch {
-    /* localStorage bị chặn → bỏ qua */
   }
 }
 
@@ -52,6 +51,7 @@ type ForgotStep = 'email' | 'otp' | 'password'
 export default function Login() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const accessToken = useAuthStore((state) => state.accessToken)
   const brand = useBrandRuntime()
   const [identifier, setIdentifier] = useState(readRemembered)
   const [remember, setRemember] = useState(() => !!readRemembered())
@@ -61,7 +61,6 @@ export default function Login() {
   const [alert, setAlert] = useState('')
   const loginMutation = usePostAuthLogin()
 
-  // ---- Quên mật khẩu (hiển thị ngay trong panel, không chuyển trang) ----
   const [mode, setMode] = useState<'login' | 'forgot'>('login')
   const [step, setStep] = useState<ForgotStep>('email')
   const [fpEmail, setFpEmail] = useState('')
@@ -162,6 +161,10 @@ export default function Login() {
     loadPublicBrand()
   }, [])
 
+  useEffect(() => {
+    if (accessToken) navigate('/', { replace: true })
+  }, [accessToken, navigate])
+
   const validate = () => {
     const next: typeof errors = {}
     if (!identifier.trim()) next.identifier = 'Nhập email hoặc số điện thoại'
@@ -180,18 +183,18 @@ export default function Login() {
       const loginData = pickData<Record<string, any>>(response)
       const tokens = loginData as { accessToken?: string; refreshToken?: string } | undefined
       if (!tokens?.accessToken || !tokens?.refreshToken) throw new Error('Phản hồi đăng nhập không hợp lệ')
-      // Query keys do OpenAPI sinh không gắn theo user; xóa cache trước khi đổi tài khoản.
       queryClient.removeQueries()
       useProfileStore.getState().clear()
       writeRemembered(remember ? identifier.trim() : null)
       useAuthStore.getState().setTokens(tokens.accessToken, tokens.refreshToken)
-      // Login response giờ kèm user (roles + permissions [{module, action}] như meu)
-      // → set profile sớm để CASL rules sẵn sàng trước khi getMyInfo refresh lại
       if (loginData?.user) useProfileStore.getState().setProfile(loginData.user as AdminProfile)
-      navigate('/', { replace: true })
     } catch (err) {
       setAlert(errorMessage(err, 'Đăng nhập thất bại, vui lòng thử lại'))
     }
+  }
+
+  if (accessToken) {
+    return <div className="grid h-screen place-items-center text-sm text-[#8a8494]">Đang tải tài khoản...</div>
   }
 
   const inputWrapClass =
@@ -209,10 +212,8 @@ export default function Login() {
         className="absolute inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url('/login.png')" }}
       />
-      {/* Scrim nhẹ góc dưới-trái cho tagline */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(41,35,49,0.55)] to-transparent [background-size:100%_55vh] [background-repeat:no-repeat] [background-position:bottom]" />
 
-      {/* Tagline góc dưới-trái */}
       <div className="absolute bottom-12 left-14 z-[1] hidden max-w-[460px] max-[720px]:hidden">
         <div className="mb-[18px] h-[3px] w-14 rounded-full bg-[var(--brand-tertiary)]" />
         <h2 className="m-0 mb-2.5 text-[30px] font-semibold leading-[1.35] text-white drop-shadow-[0_2px_16px_rgba(41,35,49,0.5)]">
@@ -223,9 +224,6 @@ export default function Login() {
         </p>
       </div>
 
-      {/* Panel form bên phải */}
-      {/* Mobile (<720px): bỏ fixed-center (màn thấp bị cắt, không cuộn được) →
-          panel nằm trong flow, flex cha canh giữa, dư thì cuộn tự nhiên */}
       <aside className="fixed top-1/2 right-12 z-[2] w-[min(420px,calc(100vw-48px))] -translate-y-1/2 rounded-lg bg-white p-11 pb-8 shadow-[0_32px_80px_rgba(var(--brand-dark-rgb),0.28),0_4px_16px_rgba(var(--brand-dark-rgb),0.12)] max-[720px]:static max-[720px]:my-6 max-[720px]:w-full max-[720px]:max-w-[420px]! max-[720px]:translate-y-0 max-[720px]:rounded-lg max-[720px]:px-6 max-[720px]:py-8">
         <div className="mb-9 text-center max-[720px]:mb-6">
           {brand.logoUrl && (
