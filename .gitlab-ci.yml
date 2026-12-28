@@ -17,6 +17,7 @@ stages:
 variables:
   DOCKER_BUILDKIT: "1"
   COMPOSE_DOCKER_CLI_BUILD: "1"
+  COMPOSE_PROJECT_NAME: "vista-admin"
 
 .job_base: &job_base
   retry:
