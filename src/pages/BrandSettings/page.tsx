@@ -12,7 +12,7 @@ import { getGetSettingsBrandQueryKey, putSettingsBrand, useGetSettingsBrand } fr
 import { postFilesAdmin } from '@/api/endpoints/files'
 import { Can } from '@casl/react'
 import links from '@/configs/links'
-import { fileSrc } from '@/hooks/useFileUrl'
+import { fileSrc, objectKeySrc } from '@/hooks/useFileUrl'
 import { applyBrandSettings, useBrandColors, useBrandRuntime } from '@/themeRuntime'
 
 const FALLBACK_TIMEZONES = [
@@ -167,7 +167,7 @@ export default function BrandSettings() {
   const [secondaryColor, setSecondaryColor] = useState(runtime.secondaryColor || '#D01A7E')
   const [backgroundColor, setBackgroundColor] = useState<string>(runtime.backgroundColor || '')
   const [logoFileId, setLogoFileId] = useState<string>('')
-  const [logoPreview, setLogoPreview] = useState<string | null>(runtime.logoUrl)
+  const [logoPreview, setLogoPreview] = useState<string | null>(objectKeySrc(runtime.logoUrl))
   const [uploading, setUploading] = useState(false)
 
   const timezoneOptions = useMemo(() => supportedValues('timeZone', FALLBACK_TIMEZONES), [])
