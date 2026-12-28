@@ -5,7 +5,6 @@ import type { BrandSettings } from './api/models/brandSettings'
 import { pickData } from './api/helpers'
 import links from './configs/links'
 
-/** Key màu giao diện trong localStorage (đọc đồng bộ trước khi login). */
 export const THEME_KEYS = {
   primary: 'brand.primary_color',
   legacyPrimary: 'theme.primary_color',
@@ -41,9 +40,7 @@ function read(key: string, fallback: string): string {
 export const getPrimaryColor = () =>
   localStorage.getItem(THEME_KEYS.primary) || localStorage.getItem(THEME_KEYS.legacyPrimary) || brandColors.primary
 export const getTertiaryColor = () => read(THEME_KEYS.tertiary, brandColors.tertiary)
-/** Màu phụ (tiêu đề nhấn, hiệu ứng phụ) — mặc định hồng đậm theo palette thương hiệu gốc. */
 export const getSecondaryColor = () => read(THEME_KEYS.secondary, brandColors.secondary)
-/** Màu nền trang; null/'' = tự suy từ màu chủ đạo. */
 export const getBackgroundColor = (): string | null => localStorage.getItem(THEME_KEYS.background) || null
 
 let runtime: BrandRuntime = {
@@ -71,7 +68,6 @@ function notify() {
   listeners.forEach((fn) => fn())
 }
 
-/** Trộn 2 màu hex theo tỉ lệ `w` (phần trăm của `hex`). */
 function mixHex(hex: string, target: string, w: number): string {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
   const [r1, g1, b1] = p(hex)
@@ -84,20 +80,16 @@ function hexToRgb(hex: string): string {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')
 }
 
-/** Độ sáng 0..1 của màu hex — dùng chọn chữ trắng/tối trên nền màu chủ đạo. */
 function hexLuminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** Contrast ratio WCAG 2.1 giữa 2 màu hex (1..21). */
 function contrastRatio(fgHex: string, bgHex: string): number {
   const [l1, l2] = [hexLuminance(fgHex), hexLuminance(bgHex)].sort((a, b) => b - a)
   return (l1 + 0.05) / (l2 + 0.05)
 }
 
-/** Chọn màu chữ (on-*) đạt tương phản cao nhất trên nền bg — chuẩn Material Design 3.
- *  Ưu tiên trắng rồi tới near-black #1D1B20; trả về candidate có ratio tốt nhất. */
 function computeOnColor(bgHex: string): string {
   const normalized = normalizeHexStrict(bgHex)
   if (!normalized) return '#FFFFFF'
@@ -119,10 +111,6 @@ function normalizeHexStrict(color: string): string | null {
   return `#${raw.toUpperCase()}`
 }
 
-/**
- * Derive bộ tông màu (đậm/nhạt/viền/nền) từ màu chủ đạo rồi ghi vào CSS vars.
- * Toàn bộ CSS/Tailwind trong app dùng var(--brand-*) → đổi màu là đổi hết.
- */
 export function applyCssVars() {
   const primary = getPrimaryColor()
   const tertiary = getTertiaryColor()
@@ -131,31 +119,26 @@ export function applyCssVars() {
   const root = document.documentElement.style
   root.setProperty('--brand-primary', primary)
   root.setProperty('--brand-rgb', hexToRgb(primary))
-  // Chữ trên nền màu chủ đạo: trắng nếu màu đậm, gần đen nếu màu quá sáng
   root.setProperty('--brand-on-primary', hexLuminance(primary) > 0.62 ? 'rgba(0, 0, 0, 0.88)' : '#FFFFFF')
   root.setProperty('--brand-dark', mixHex(primary, '#000000', 0.62))
   root.setProperty('--brand-dark-rgb', hexToRgb(mixHex(primary, '#000000', 0.62)))
   root.setProperty('--brand-tertiary', tertiary)
   root.setProperty('--brand-tertiary-rgb', hexToRgb(tertiary))
-  // Chữ trên nền tertiary (tối lại nếu màu quá sáng) + tint/viền phái sinh cho badge, pill nhấn
   root.setProperty('--brand-tertiary-ink', hexLuminance(tertiary) > 0.62 ? mixHex(tertiary, '#000000', 0.55) : tertiary)
   root.setProperty('--brand-tertiary-tint', mixHex(tertiary, '#FFFFFF', 0.86))
   root.setProperty('--brand-tertiary-border', mixHex(tertiary, '#FFFFFF', 0.45))
-  // Màu phụ (tiêu đề nhấn, hiệu ứng phụ) + bộ phái sinh giống tertiary
   root.setProperty('--brand-secondary', secondary)
   root.setProperty('--brand-secondary-ink', hexLuminance(secondary) > 0.62 ? mixHex(secondary, '#000000', 0.55) : secondary)
   root.setProperty('--brand-secondary-tint', mixHex(secondary, '#FFFFFF', 0.86))
   root.setProperty('--brand-secondary-border', mixHex(secondary, '#FFFFFF', 0.45))
-  // Nền trang: override bằng brand.background_color nếu có, không thì suy nhẹ từ màu chủ đạo
   root.setProperty('--brand-bg', background || mixHex(primary, '#FFFFFF', 0.05))
-  root.setProperty('--brand-bg-card', '#FFFFFF') // nền card/section nổi trên nền trang
-  root.setProperty('--brand-tint', mixHex(primary, '#FFFFFF', 0.14)) // nền selected/active
-  root.setProperty('--brand-hover', mixHex(primary, '#FFFFFF', 0.08)) // nền hover nhẹ
-  root.setProperty('--brand-border', mixHex(primary, '#FFFFFF', 0.2)) // viền chính
-  root.setProperty('--brand-border-strong', mixHex(primary, '#FFFFFF', 0.33)) // viền đậm (input, select)
-  root.setProperty('--brand-border-soft', mixHex(primary, '#FFFFFF', 0.12)) // viền mảnh
+  root.setProperty('--brand-bg-card', '#FFFFFF')
+  root.setProperty('--brand-tint', mixHex(primary, '#FFFFFF', 0.14))
+  root.setProperty('--brand-hover', mixHex(primary, '#FFFFFF', 0.08))
+  root.setProperty('--brand-border', mixHex(primary, '#FFFFFF', 0.2))
+  root.setProperty('--brand-border-strong', mixHex(primary, '#FFFFFF', 0.33))
+  root.setProperty('--brand-border-soft', mixHex(primary, '#FFFFFF', 0.12))
 
-  // ===== Material Design 3 color roles — tự tính on-* theo contrast WCAG 2.1 =====
   root.setProperty('--md-primary', primary)
   root.setProperty('--md-on-primary', computeOnColor(primary))
   root.setProperty('--md-secondary', secondary)
@@ -172,7 +155,6 @@ export function applyCssVars() {
 
 const DEFAULT_FAVICON = '/favicon.svg'
 
-/** Favicon = logo thương hiệu (GET /settings/brand); chưa có logo thì dùng /favicon.svg. */
 export function applyFavicon(logoPath = runtime.logoUrl) {
   const href = logoPath
     ? /^https?:\/\//i.test(logoPath) ? logoPath : `${links.imageEndpoint}/${logoPath.replace(/^\/+/, '')}`
@@ -188,11 +170,9 @@ export function applyFavicon(logoPath = runtime.logoUrl) {
   link.href = href
 }
 
-/** Cập nhật brand + locale vào bộ nhớ/localStorage để các màn hình Admin refresh ngay. */
 export function applyBrandSettings(settings: BrandSettings) {
   const { brand, locale } = settings
   const name = brand.name || 'Vista Spa'
-  // BE trả logo_file object (id/path trong bảng file) — path ghép imageEndpoint khi render
   const logoPath = (brand as { logo_file?: { path?: string | null } | null })?.logo_file?.path || null
   const logoUrl = logoPath
   const primaryColor = brand.primary_color || brandColors.primary
@@ -218,7 +198,6 @@ export function applyBrandSettings(settings: BrandSettings) {
   notify()
 }
 
-/** Giữ hành vi lưu màu cũ (SiteConfig/legacy settings) hoạt động; brand.primary_color là canonical. */
 export function applyThemeColors(colors: { primary?: string; tertiary?: string }) {
   if (colors.primary) localStorage.setItem(THEME_KEYS.primary, colors.primary)
   if (colors.tertiary) localStorage.setItem(THEME_KEYS.tertiary, colors.tertiary)
@@ -227,19 +206,15 @@ export function applyThemeColors(colors: { primary?: string; tertiary?: string }
   notify()
 }
 
-/** Trang login (chưa có token): lấy brand công khai từ GET /settings/brand để có logo/tên/màu; lỗi thì dùng bản đã cache. */
 export async function loadPublicBrand() {
   try {
     applyBrandSettings(pickData<BrandSettings>(await getSettingsBrand()))
   } catch {
-    // giữ nguyên giá trị cache/mặc định
   }
 }
 
-/** Tải brand settings từ server sau khi đăng nhập; fallback về GET /settings legacy nếu lỗi. */
 export async function refreshThemeFromServer() {
   try {
-    // brand settings là nguồn chính thức cho cả 4 màu — không cho giá trị legacy đè lên
     applyBrandSettings(pickData<BrandSettings>(await getSettingsBrand()))
   } catch {
     try {
@@ -250,7 +225,6 @@ export async function refreshThemeFromServer() {
       }
       applyThemeColors({ primary: pick(THEME_KEYS.legacyPrimary), tertiary: pick(THEME_KEYS.tertiary) })
     } catch {
-      // Không chặn login/render nếu chưa đọc được settings
     }
   }
 }
@@ -259,7 +233,6 @@ export function useBrandRuntime() {
   return useSyncExternalStore(subscribeTheme, getBrandRuntime)
 }
 
-/** Hook cho component cần giá trị màu JS thật (chart SVG, canvas...) — tự re-render khi đổi màu. */
 export function useBrandColors() {
   const { primaryColor: primary, secondaryColor: secondary, tertiaryColor: tertiary } = useBrandRuntime()
   return {
@@ -346,8 +319,6 @@ export function getConfiguredDateTimeParts(
 
 export function useBrandDateTime() {
   const { timezone } = useBrandRuntime()
-  // Phải useMemo: component nào đưa các hàm này vào deps của useCallback/useEffect
-  // mà identity đổi mỗi render sẽ tạo vòng lặp load vô hạn (ví dụ SessionTimeline tải ảnh buổi).
   return useMemo(
     () => ({
       timezone,
@@ -364,6 +335,5 @@ export function formatCalendarDateTime(date: string, time?: string | null): stri
   return `${formatDate(date)}${clock ? ` ${clock}` : ''}`
 }
 
-// Áp CSS vars ngay khi load (kể cả trang login, đọc từ localStorage).
 applyCssVars()
 applyFavicon()
