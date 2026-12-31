@@ -5,11 +5,15 @@ import dayjs from 'dayjs'
 import { getRankCardArt, rankCardImageBox, RANK_CARD_FRONT_LAYOUT } from '@/utils/rankCardArt'
 import { fileSrc } from '@/hooks/useFileUrl'
 import RankCardFrontArtwork from '@/components/RankCardFrontArtwork'
+import RankColorCard from '@/components/RankColorCard'
 
 const initialPose = { x: 0, y: 0, animate: false }
 
-export default function CustomerRankCard({ rankName, customerCode, imageFile, backImageFile, achievedAt, expiresAt }: {
+export default function CustomerRankCard({ rankName, rankCode, color, customerCode, imageFile, backImageFile, achievedAt, expiresAt }: {
   rankName?: string
+  rankCode?: string | null
+  /** Màu thẻ từ card_rank.color — dựng thẻ màu khi chưa có ảnh. */
+  color?: string | null
   customerCode?: string | null
   /** Ảnh thẻ admin upload (card_rank.image_file) — ưu tiên hiển thị trước art hardcode. */
   imageFile?: { path?: string | null; file_name?: string | null } | null
@@ -44,7 +48,8 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
   const uploadedBackSrc = fileSrc(backImageFile)
   // Khung vô hình cố định tỉ lệ thẻ: mã thẻ/ngày luôn đặt đúng vị trí, dù admin thay bằng ảnh khác
   const art = getRankCardArt(rankName) ?? 'diamond'
-  if (!uploadedSrc && !uploadedBackSrc) return null
+  const hasImage = !!uploadedSrc || !!uploadedBackSrc
+  if (!hasImage && !rankName) return null
 
   const reset = () => { rotateTo(0, 0); setZoom(100) }
 
@@ -59,7 +64,20 @@ export default function CustomerRankCard({ rankName, customerCode, imageFile, ba
     const date = value ? dayjs(value) : null
     return date?.isValid() ? [date.format('MM'), date.format('YY')] : ['', '']
   }) : []
-  const renderFront = (alt: string, preview = false) => layout && frontSrc ? (
+  const hasExpiry = !!(expiresAt && dayjs(expiresAt).isValid())
+  const renderFront = (alt: string, preview = false) => !hasImage ? (
+    <RankColorCard
+      name={rankName}
+      code={rankCode}
+      color={color}
+      customerCode={code}
+      validityMode={hasExpiry ? 'ONE_YEAR' : 'PERMANENT'}
+      achievedAt={achievedAt}
+      expiresAt={expiresAt}
+      validityText="Vô thời hạn"
+      className="h-full"
+    />
+  ) : layout && frontSrc ? (
     <RankCardFrontArtwork
       key={frontSrc}
       src={frontSrc}

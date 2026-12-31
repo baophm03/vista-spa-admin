@@ -48,7 +48,7 @@ export default function AcademyPaymentDetailModal({ row, branchName, onClose, on
           {isOrder && <Descriptions.Item label="Đơn hàng">{row.order_code || '—'}</Descriptions.Item>}
           {isPackage && <Descriptions.Item label={row.source === 'single' ? 'Dịch vụ lẻ' : 'Liệu trình'}>{row.package_name || '—'}</Descriptions.Item>}
           {!isOrder && !isPackage && <Descriptions.Item label="Khóa học">{row.course_name || '—'}</Descriptions.Item>}
-          <Descriptions.Item label="Tổng tiền hàng">{money(isOrder ? row.subtotal_amount : isPackage ? row.total_amount : row.tuition_before_discount)}</Descriptions.Item>
+          <Descriptions.Item label="Tổng tiền thanh toán">{money(isOrder ? row.subtotal_amount : isPackage ? row.total_amount : row.tuition_before_discount)}</Descriptions.Item>
           <Descriptions.Item label="Chiết khấu">{money(row.discount_amount)}</Descriptions.Item>
           <Descriptions.Item label="Tổng thanh toán">{money(isOrder ? row.total_amount : isPackage ? row.final_amount : row.final_tuition)}</Descriptions.Item>
           <Descriptions.Item label="Thanh toán lần này"><b>{money(row.amount)}</b></Descriptions.Item>

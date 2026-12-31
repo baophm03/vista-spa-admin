@@ -146,6 +146,7 @@ function CustomerFieldsConfig({ entity, sectionTitle }: {
       data_type: row.data_type,
       options_text: Array.isArray(row.options) ? row.options.join('\n') : '',
       option_source: row.lookup_list_id ? 'lookup' : 'manual',
+      lookup_list_id: row.lookup_list_id ?? undefined,
       sort_order: row.sort_order,
       required: row.required,
       visible_to_customer: row.visible_to_customer,

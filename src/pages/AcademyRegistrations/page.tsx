@@ -11,6 +11,7 @@ import { errorMessage, pickData, pickMeta } from '@/api/helpers'
 import type { AcademyCourse } from '@/api/models/academyCourse'
 import { useGetAcademyCourseVouchersAdmin } from '@/api/endpoints/academy-course-vouchers'
 import { useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
+import { filterPaymentMethods, useAllowedPaymentMethods } from '@/hooks/useAllowedPaymentMethods'
 import type { VoucherCategoryRow } from '@/pages/Vouchers/components/constants'
 import { getAcademyRegistrationsIdAdmin, getGetAcademyRegistrationsAdminQueryKey, postAcademyRegistrationsAdmin, usePutAcademyRegistrationsIdStatusAdmin } from '@/api/endpoints/academy'
 import { useDeepLinkParam } from '@/utils/notificationLink'
@@ -76,8 +77,11 @@ export default function AcademyRegistrations() {
   const attendedQuery = useGetRegistrationsSafe({ status: 'ATTENDED' }, 1, 1)
   const usersQuery = useGetUsersAdmin({ currentPage: 1, pageSize: 200, has_role: true })
   const paymentMethodsQuery = useGetLookupListsAdmin({ key: 'payment.methods', items_is_active: 'true' })
-  const activePaymentMethods = ((pickData<Array<{ lookup_items?: Array<{ code: string; label: string; is_active?: boolean }> }>>(paymentMethodsQuery.data) ?? [])[0]?.lookup_items ?? [])
-    .filter((item) => item.is_active !== false)
+  const allowedPaymentMethods = useAllowedPaymentMethods()
+  const activePaymentMethods = filterPaymentMethods(
+    (pickData<Array<{ lookup_items?: Array<{ code: string; label: string; is_active?: boolean }> }>>(paymentMethodsQuery.data) ?? [])[0]?.lookup_items ?? [],
+    allowedPaymentMethods,
+  )
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCustomerSearch(customerSearchInput.trim()), 250)

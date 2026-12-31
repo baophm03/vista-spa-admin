@@ -19,35 +19,60 @@ export const SYSTEM_ROLES = ['Admin']
 /** Nhãn tiếng Việt cho module quyền. */
 export const MODULE_LABELS: Record<string, string> = {
   academy: 'Học viện',
+  academy_course: 'Khóa học đào tạo',
+  academy_registration: 'Đăng ký học viên',
+  access_log: 'Nhật ký truy cập',
   appointment: 'Lịch hẹn',
   branch: 'Cơ sở',
   card_rank: 'Hạng thẻ',
   commission: 'Hoa hồng',
-  content: 'Nội dung app',
+  content: 'Nội dung ứng dụng',
   customer: 'Khách hàng',
   custom_field: 'Trường tùy chỉnh',
   day_off: 'Ngày nghỉ',
   discount: 'Giảm giá & ưu đãi',
-  health_metric: 'Chỉ số sức khỏe/da',
+  favorite: 'Yêu thích',
+  file: 'Tệp & hình ảnh',
+  health_metric: 'Chỉ số sức khỏe',
+  health_record: 'Sổ sức khỏe',
   import: 'Nhập dữ liệu',
+  integration: 'Tích hợp dịch vụ',
+  invoice: 'Hóa đơn',
   lookup: 'Danh mục chọn',
-  membership: 'Thành viên & Điểm',
+  membership: 'Hội viên & điểm',
+  membership_transaction: 'Lịch sử điểm',
   notification: 'Thông báo',
-  payment: 'Thanh toán',
+  notification_template: 'Mẫu thông báo',
   package_type: 'Loại gói liệu trình',
+  page_config: 'Cấu hình trang',
+  payment: 'Thanh toán',
   permission: 'Phân quyền',
+  policy: 'Chính sách & FAQ',
+  product: 'Sản phẩm',
+  product_category: 'Danh mục sản phẩm',
+  product_order: 'Đơn hàng sản phẩm',
+  referral: 'Giới thiệu khách',
   report: 'Báo cáo',
   reward: 'Quà đổi điểm',
-  referral: 'Giới thiệu khách',
+  reward_redemption: 'Lượt đổi quà',
+  role: 'Vai trò',
   schedule: 'Lịch làm việc',
+  screening: 'Sàng lọc sức khỏe',
   service: 'Dịch vụ',
   session: 'Buổi điều trị',
-  setting: 'Cấu hình',
-  shift_template: 'Ca làm',
-  staff_profile: 'Hồ sơ chuyên viên/KTV',
-  treatment: 'Điều chỉnh gói khách',
+  setting: 'Cấu hình hệ thống',
+  shift_template: 'Ca làm việc',
+  staff: 'Nhân sự',
+  staff_profile: 'Hồ sơ nhân sự',
+  support: 'Hỗ trợ & liên hệ',
+  support_question: 'Câu hỏi hỗ trợ',
+  system_audit: 'Nhật ký hệ thống',
+  treatment: 'Liệu trình khách hàng',
   treatment_package: 'Gói liệu trình',
+  treatment_session: 'Buổi điều trị',
+  user: 'Người dùng',
   voucher: 'Voucher',
+  warranty_claim: 'Bảo hành liệu trình',
   wheel: 'Vòng quay may mắn',
 }
 
@@ -93,10 +118,11 @@ const readableToken = (value: string) =>
     .replaceAll('.', ' ')
     .replace(/\b\w/g, (character) => character.toLocaleUpperCase('vi-VN'))
 
-export const moduleLabel = (module: string) => MODULE_LABELS[module] ?? readableToken(module)
+export const moduleLabel = (module: string) =>
+  MODULE_LABELS[module.trim().toLowerCase()] ?? readableToken(module)
 
 export const actionLabel = (permission: PermRow) =>
   permission.description?.trim() ||
-  ACTION_OVERRIDES[permission.key] ||
-  ACTION_LABELS[permission.action] ||
+  ACTION_OVERRIDES[permission.key.toLowerCase()] ||
+  ACTION_LABELS[permission.action.toLowerCase()] ||
   readableToken(permission.action)

@@ -71,6 +71,9 @@ interface HistoryRow {
 
 const PROFILE_FIELDS = ['customer_code', 'full_name', 'phone', 'birthday', 'address', 'email']
 const TREATMENT_FIELDS = ['phone', 'package_name', 'sessions_total', 'sessions_used', 'total_amount', 'paid_amount']
+const STANDALONE_SERVICE_FIELDS = ['phone', 'package_name', 'sessions_used', 'total_amount', 'paid_amount']
+const REQUIRED_STANDALONE_SERVICE_FIELDS = ['phone', 'package_name', 'total_amount', 'paid_amount']
+type ImportKind = 'customers' | 'customer-treatments' | 'standalone-services'
 
 const FIELD_LABELS: Record<string, string> = {
   customer_code: 'Mã khách cũ',
@@ -90,6 +93,7 @@ const FIELD_LABELS: Record<string, string> = {
 const KIND_LABELS: Record<string, string> = {
   'customers': 'Hồ sơ khách hàng',
   'customer-treatments': 'Gói liệu trình dở dang',
+  'standalone-services': 'Dịch vụ lẻ dở dang',
 }
 
 /** Chuẩn hoá tên cột/trường để so khớp tự động: bỏ dấu tiếng Việt, khoảng trắng, ký tự đặc biệt. */
@@ -111,7 +115,7 @@ const AUTO_MAP_ALIASES: Record<string, string[]> = {
   birthday: ['ngaysinh', 'sinhnhat', 'birthday', 'dob'],
   address: ['diachi', 'address', 'diachikhachhang'],
   email: ['email', 'thudientu'],
-  package_name: ['tengoi', 'tengoilieutrinh', 'goilieutrinh', 'packagename', 'goidieutri'],
+  package_name: ['tengoi', 'tengoilieutrinh', 'goilieutrinh', 'packagename', 'goidieutri', 'tendichvule', 'dichvule', 'tendichvu', 'dichvu'],
   sessions_total: ['tongsobuoi', 'tongbuoi', 'sobuoi', 'sessionstotal'],
   sessions_used: ['sobuoidathuchien', 'dathuchien', 'sobuoidadung', 'sobuoidasudung', 'buoidadung'],
   total_amount: ['tonggiatrihopdong', 'tonggiatri', 'tongtien', 'giatrihopdong', 'totalamount'],
@@ -124,13 +128,17 @@ interface AutoMapField {
   aliases: string[]
 }
 
-function buildAutoMapFields(kind: 'customers' | 'customer-treatments', defs: CustomFieldDef[]): AutoMapField[] {
-  const baseKeys = kind === 'customers' ? PROFILE_FIELDS : TREATMENT_FIELDS
+function buildAutoMapFields(kind: ImportKind, defs: CustomFieldDef[]): AutoMapField[] {
+  const baseKeys = kind === 'customers'
+    ? PROFILE_FIELDS
+    : kind === 'standalone-services'
+      ? STANDALONE_SERVICE_FIELDS
+      : TREATMENT_FIELDS
   const fields: AutoMapField[] = baseKeys.map((key) => ({
     key,
     aliases: [key, FIELD_LABELS[key] ?? key, ...(AUTO_MAP_ALIASES[key] ?? [])].map(normalizeHeaderText),
   }))
-  if (kind === 'customer-treatments') {
+  if (kind !== 'customers') {
     fields.push({
       key: 'branch_id',
       aliases: ['branch_id', 'Cơ sở áp dụng', 'Cơ sở trong file (tùy chọn)', 'Cơ sở', ...(AUTO_MAP_ALIASES.branch_id ?? [])].map(normalizeHeaderText),
@@ -186,7 +194,7 @@ interface ImportField {
 
 /** Bản nháp phiên nhập — giữ ở cấp module để không mất khi chuyển sang menu khác rồi quay lại (tải lại trang thì làm mới). */
 interface ImportDraft {
-  kind: 'customers' | 'customer-treatments'
+  kind: ImportKind
   file: File | null
   mapping: Record<string, number>
   branchId?: string
@@ -198,7 +206,7 @@ let importDraft: ImportDraft | null = null
 
 export default function Imports() {
   const queryClient = useQueryClient()
-  const [kind, setKind] = useState<'customers' | 'customer-treatments'>('customers')
+  const [kind, setKind] = useState<ImportKind>('customers')
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [mapping, setMapping] = useState<Record<string, number>>({})
   const [branchId, setBranchId] = useState<string | undefined>()
@@ -219,11 +227,29 @@ export default function Imports() {
 
   const branchesQuery = useGetBranchesAdmin()
   const branches = (pickData<Array<{ id: string; name: string }>>(branchesQuery.data) ?? []) as Array<{ id: string; name: string }>
+  const isStandaloneKind = kind === 'standalone-services'
+  const isBranchScopedKind = kind !== 'customers'
   const customFieldEntity = kind === 'customers' ? 'CUSTOMER' : 'CUSTOMER_TREATMENT'
-  const baseFields = kind === 'customers' ? PROFILE_FIELDS : TREATMENT_FIELDS
-  const requiredBaseFields: readonly string[] = kind === 'customers' ? ['full_name', 'phone'] : TREATMENT_FIELDS
+  const baseFields = kind === 'customers'
+    ? PROFILE_FIELDS
+    : isStandaloneKind
+      ? STANDALONE_SERVICE_FIELDS
+      : TREATMENT_FIELDS
+  const requiredBaseFields: readonly string[] = kind === 'customers'
+    ? ['full_name', 'phone']
+    : isStandaloneKind
+      ? REQUIRED_STANDALONE_SERVICE_FIELDS
+      : TREATMENT_FIELDS
   const fields: ImportField[] = [
-    ...baseFields.map((key) => ({ key, label: FIELD_LABELS[key], required: requiredBaseFields.includes(key) })),
+    ...baseFields.map((key) => ({
+      key,
+      label: isStandaloneKind && key === 'package_name'
+        ? 'Tên dịch vụ lẻ'
+        : isStandaloneKind && key === 'total_amount'
+          ? 'Giá trị dịch vụ'
+          : FIELD_LABELS[key],
+      required: requiredBaseFields.includes(key),
+    })),
     ...customFieldDefs.map((definition) => ({
       key: `custom_fields.${definition.key}`,
       label: definition.label,
@@ -240,7 +266,7 @@ export default function Imports() {
   const mappingFields = [
     ...requiredBaseImportFields,
     ...mainOptionalBaseFields,
-    ...(kind === 'customer-treatments' ? [branchField] : []),
+    ...(isBranchScopedKind ? [branchField] : []),
     ...requiredCustomFields,
     ...optionalFields,
   ]
@@ -345,7 +371,7 @@ export default function Imports() {
     // File lớn nên bật sẵn chế độ xử lý nền (user vẫn tắt được)
     setProcessInBackground(Boolean(file && file.size > 100 * 1024))
     try {
-      const response = await postImportsKindAdmin(kind, { file: file as File, preview_headers: true })
+      const response = await postImportsKindAdmin(kind as never, { file: file as File, preview_headers: true })
       if (headerRequestId.current !== requestId) return
       const headers = pickData<string[]>(response) ?? []
       setSourceHeaders(headers)
@@ -461,7 +487,7 @@ export default function Imports() {
     if (originFile) body.append('file', originFile)
     body.append('dry_run', String(dryRun))
     body.append('column_mapping', JSON.stringify(mapping))
-    if (kind === 'customer-treatments' && branchId) body.append('branch_id', branchId)
+    if (isBranchScopedKind && branchId) body.append('branch_id', branchId)
     // File lớn → yêu cầu BE xếp hàng xử lý nền (worker), tránh treo request
     if (processInBackground) body.append('process_mode', 'async')
     return body
@@ -480,7 +506,7 @@ export default function Imports() {
       message.warning('Chưa đọc được tiêu đề cột trong file')
       return
     }
-    if (kind === 'customer-treatments' && !dryRun && !branchId && (mapping.branch_id == null || mapping.branch_id < 0)) {
+    if (isBranchScopedKind && !dryRun && !branchId && (mapping.branch_id == null || mapping.branch_id < 0)) {
       message.warning('Chọn cơ sở mặc định hoặc ghép cột Cơ sở trong file')
       return
     }
@@ -554,7 +580,7 @@ export default function Imports() {
                 options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))}
               />
             </Form.Item>
-            {kind === 'customer-treatments' && (
+            {isBranchScopedKind && (
               <Form.Item label="Cơ sở mặc định" style={{ width: '100%', minWidth: 0, marginBottom: 8 }} required={mapping.branch_id == null || mapping.branch_id < 0}>
                 <Select
                   placeholder="Dùng khi file không có cơ sở"
@@ -563,11 +589,13 @@ export default function Imports() {
                   onChange={(value) => { setBranchId(value); setReport(null) }}
                 />
                 <Typography.Text type="secondary" style={{ display: 'block', whiteSpace: 'normal', lineHeight: 1.4 }}>
-                  Có thể ghép cột Cơ sở bên dưới để lấy cơ sở riêng từng dòng.
+                  {isStandaloneKind
+                    ? 'Mỗi dòng dịch vụ lẻ cố định 1 buổi (loại SINGLE_SESSION). Có thể ghép cột Cơ sở bên dưới.'
+                    : 'Có thể ghép cột Cơ sở bên dưới để lấy cơ sở riêng từng dòng.'}
                 </Typography.Text>
               </Form.Item>
             )}
-            {kind !== 'customer-treatments' && (
+            {!isBranchScopedKind && (
               <Typography.Text type="secondary" style={{ alignSelf: 'center', maxWidth: 360, lineHeight: 1.5 }}>
                 Hồ sơ khách hàng không gắn với cơ sở và được dùng chung toàn hệ thống.
               </Typography.Text>

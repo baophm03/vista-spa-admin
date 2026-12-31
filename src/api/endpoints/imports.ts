@@ -48,7 +48,7 @@ import { customInstance } from '../mutator/custom-instance';
  * @summary Import legacy customer data (customers / customer-treatments)
  */
 export const postImportsKindAdmin = (
-    kind: 'customers' | 'customer-treatments',
+    kind: 'customers' | 'customer-treatments' | 'standalone-services',
     postImportsKindAdminBody: PostImportsKindAdminBody,
  signal?: AbortSignal
 ) => {
@@ -81,8 +81,8 @@ if(postImportsKindAdminBody.column_mapping !== undefined) {
 
 
 export const getPostImportsKindAdminMutationOptions = <TError = UnauthorizedResponse | ForbiddenResponse | UnprocessableEntityResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments';data: PostImportsKindAdminBody}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments';data: PostImportsKindAdminBody}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments' | 'standalone-services';data: PostImportsKindAdminBody}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments' | 'standalone-services';data: PostImportsKindAdminBody}, TContext> => {
 
 const mutationKey = ['postImportsKindAdmin'];
 const {mutation: mutationOptions} = options ?
@@ -94,7 +94,7 @@ const {mutation: mutationOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postImportsKindAdmin>>, {kind: 'customers' | 'customer-treatments';data: PostImportsKindAdminBody}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postImportsKindAdmin>>, {kind: 'customers' | 'customer-treatments' | 'standalone-services';data: PostImportsKindAdminBody}> = (props) => {
           const {kind,data} = props ?? {};
 
           return  postImportsKindAdmin(kind,data,)
@@ -113,11 +113,11 @@ const {mutation: mutationOptions} = options ?
  * @summary Import legacy customer data (customers / customer-treatments)
  */
 export const usePostImportsKindAdmin = <TError = UnauthorizedResponse | ForbiddenResponse | UnprocessableEntityResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments';data: PostImportsKindAdminBody}, TContext>, }
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportsKindAdmin>>, TError,{kind: 'customers' | 'customer-treatments' | 'standalone-services';data: PostImportsKindAdminBody}, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postImportsKindAdmin>>,
         TError,
-        {kind: 'customers' | 'customer-treatments';data: PostImportsKindAdminBody},
+        {kind: 'customers' | 'customer-treatments' | 'standalone-services';data: PostImportsKindAdminBody},
         TContext
       > => {
 

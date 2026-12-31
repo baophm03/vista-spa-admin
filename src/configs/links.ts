@@ -6,7 +6,7 @@ const links = {
 
   // Lưu ý: vì lý do gì đó hệ thống không nhận .env nên tạm thời phải hardcode
   siteUrl: 'admin.newskyvista.vn',
-  apiEndpoint: 'https://api.newskyvista.vn',
+  apiEndpoint: 'http://localhost:3001',
   imageEndpoint: 'https://minio.vietprodev.com',
   oneSignalDevAppId: '9a21c715-b69d-4b05-80f2-9c6e56ff8ad4',
 }

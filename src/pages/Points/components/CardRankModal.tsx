@@ -5,7 +5,19 @@ import { BgColorsOutlined } from '@ant-design/icons'
 import { message } from 'antd'
 import ServiceImageField from '@/components/ServiceImageField'
 import { resolveFileSrc, useFileUrlMap } from '@/hooks/useFileUrl'
-import { RANK_HINT, VALIDITY_META, type CardRankRow } from './constants'
+import { RANK_HINT, VALIDITY_META, normalizeHex, type CardRankRow } from './constants'
+
+export const DEFAULT_RANK_COLORS = ['#8A6A1F', '#1E6FD0', '#C07A10', '#2B77C9', '#A11E42']
+const FALLBACK_COLOR = DEFAULT_RANK_COLORS[0]
+
+function parsePickerHex(color: unknown, fallbackHex?: string): string {
+  const obj = color as { toHexString?: () => string; cleared?: boolean } | null | undefined
+  if (obj?.cleared) return FALLBACK_COLOR
+  const raw = typeof obj?.toHexString === 'function' ? obj.toHexString() : (fallbackHex ?? '')
+  const clean = raw.trim().replace(/^#/, '')
+  const six = clean.length === 8 ? clean.slice(0, 6) : clean
+  return normalizeHex(six) ?? FALLBACK_COLOR
+}
 
 interface Props {
   open: boolean
@@ -124,14 +136,17 @@ export default function CardRankModal({ open, editing, form, saving, onCancel, o
               <Form.Item
                 name="color"
                 label="Màu thẻ"
-                getValueFromEvent={(_color: unknown, hex: string) => hex || undefined}
+                getValueProps={(value) => ({
+                  value: (typeof value === 'string' && normalizeHex(value)) || FALLBACK_COLOR,
+                })}
+                getValueFromEvent={(color: unknown, hex: string) => parsePickerHex(color, hex)}
               >
                 <ColorPicker
                   format="hex"
+                  disabledFormat
                   showText
-                  allowClear
                   disabledAlpha
-                  presets={[{ label: 'Gợi ý', colors: ['#8A6A1F', '#1E6FD0', '#C07A10', '#2B77C9', '#A11E42'] }]}
+                  presets={[{ label: 'Gợi ý', colors: DEFAULT_RANK_COLORS }]}
                 />
               </Form.Item>
               {imageSrc && (

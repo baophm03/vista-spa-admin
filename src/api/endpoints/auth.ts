@@ -38,6 +38,69 @@ import { customInstance } from '../mutator/custom-instance';
 
 
 /**
+ * POST `/auth/zalo-unlink` — khách tự gỡ liên kết Zalo. Xóa `zalo_id`, `zalo_avatar` và thu hồi session; giữ nguyên hồ sơ, lịch hẹn, liệu trình, điểm. Đăng nhập lại bằng Zalo có cùng SĐT sẽ tự liên kết lại. Chưa liên kết → 200 `{ unlinked: false }`. Tài khoản chưa có SĐT hợp lệ → 409.
+ * @summary Unlink Zalo from the logged-in account
+ */
+export const postAuthZaloUnlink = (
+    
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Response>(
+      {url: `/auth/zalo-unlink`, method: 'POST', signal
+    },
+      );
+    }
+  
+
+
+export const getPostAuthZaloUnlinkMutationOptions = <TError = UnauthorizedResponse | LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloUnlink>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloUnlink>>, TError,void, TContext> => {
+
+const mutationKey = ['postAuthZaloUnlink'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthZaloUnlink>>, void> = () => {
+          
+
+          return  postAuthZaloUnlink()
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthZaloUnlinkMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthZaloUnlink>>>
+    
+    export type PostAuthZaloUnlinkMutationError = UnauthorizedResponse | LegacyBadRequestResponse
+
+    /**
+ * @summary Unlink Zalo from the logged-in account
+ */
+export const usePostAuthZaloUnlink = <TError = UnauthorizedResponse | LegacyBadRequestResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthZaloUnlink>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthZaloUnlink>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getPostAuthZaloUnlinkMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * POST `/auth/zalo-login` — **Public, no authentication required.** BE verifies `access_token` with `graph.zalo.me/v2.0/me` (header `secret_key` from `ZMP_SECRET_KEY`). (1) A user with the verified `zalo_id` exists → session issued; if that user has no real phone yet, `phone_token` is exchanged and the phone is filled in. (2) Otherwise `phone_token` is exchanged via `graph.zalo.me/v2.0/me/info` for the real phone; a user with that phone gets the Zalo fields linked → session issued. (3) Otherwise a new customer account is created (phone, zalo_id, name, avatar, random password) → session issued. No linked user and no `phone_token` → `ZALO_NOT_LINKED`.
  * @summary Zalo Mini App login/register — verify access_token, match by zalo_id → phone, or create the user
  */

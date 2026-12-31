@@ -5,15 +5,16 @@ import ServiceImageField from '@/components/ServiceImageField'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
 import type { AcademyCourse } from '@/api/models/academyCourse'
 import type { Branch } from '@/api/models/branch'
-import { LEVEL_OPTIONS, type CourseFormValues } from './constants'
+import { type CourseFormValues } from './constants'
 
-export default function AcademyCourseFormModal({ open, form, editing, branches, courseFields, categoryOptions, currencySymbol, saving, onCancel, onSubmit }: {
+export default function AcademyCourseFormModal({ open, form, editing, branches, courseFields, categoryOptions, levelOptions, currencySymbol, saving, onCancel, onSubmit }: {
   open: boolean
   form: FormInstance<CourseFormValues>
   editing: AcademyCourse | null
   branches: Branch[]
   courseFields: CustomFieldDefWithOptions[]
   categoryOptions: { value: string; label: string }[]
+  levelOptions: { value: string; label: string }[]
   currencySymbol: string
   saving?: boolean
   onCancel: () => void
@@ -47,7 +48,7 @@ export default function AcademyCourseFormModal({ open, form, editing, branches, 
             <Select options={categoryOptions} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="level" label="Trình độ" rules={[{ required: true }]}>
-            <Select options={LEVEL_OPTIONS} style={{ width: '100%' }} />
+            <Select options={levelOptions} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="branch_id" label="Cơ sở" className="academy-course-branch-field">
             <Select disabled={!!editing} allowClear placeholder="Tất cả cơ sở" options={branches.map((branch) => ({ value: branch.id, label: branch.name }))} style={{ width: '100%' }} />

@@ -27,7 +27,8 @@ import { useGetUsersCustomersAdmin } from '@/api/endpoints/customers'
 
 import AdjustPointsModal from './components/AdjustPointsModal'
 import RankOverrideModal from './components/RankOverrideModal'
-import CardRankModal from './components/CardRankModal'
+import CardRankModal, { DEFAULT_RANK_COLORS } from './components/CardRankModal'
+import RankColorCard from '@/components/RankColorCard'
 import {
   RANK_THEMES,
   REF_TYPE_LABELS,
@@ -129,7 +130,7 @@ export default function Points() {
         ? {
           code: row.code,
           name: row.name,
-          color: row.color ?? undefined,
+          color: (row.color && normalizeHex(row.color)) || DEFAULT_RANK_COLORS[0],
           image_file_id: row.image_file?.id ?? row.image_file_id ?? undefined,
           back_image_file_id: row.back_image_file?.id ?? row.back_image_file_id ?? undefined,
           sort_order: row.sort_order ?? 0,
@@ -140,7 +141,7 @@ export default function Points() {
           auto_assign: row.auto_assign ?? false,
           benefits: row.benefits ?? '',
         }
-        : { code: '', name: '', color: undefined, image_file_id: undefined, back_image_file_id: undefined, sort_order: (ranks.length ? Math.max(...ranks.map((r) => r.sort_order ?? 0)) : 0) + 1, min_spent: 0, max_spent: undefined, discount_percent: undefined, validity: 'PERMANENT', auto_assign: false, benefits: '' },
+        : { code: '', name: '', color: DEFAULT_RANK_COLORS[ranks.length % DEFAULT_RANK_COLORS.length], image_file_id: undefined, back_image_file_id: undefined, sort_order: (ranks.length ? Math.max(...ranks.map((r) => r.sort_order ?? 0)) : 0) + 1, min_spent: 0, max_spent: undefined, discount_percent: undefined, validity: 'PERMANENT', auto_assign: false, benefits: '' },
     )
     setRankModalOpen(true)
   }
@@ -432,7 +433,7 @@ const historyTotal = historyBody?.meta?.total ?? (Array.isArray(historyPayload) 
                       </Space>
                     )}
                   </div>
-                  {front && (
+                  {front ? (
                     templateArt ? (
                       <RankCardFrontArtwork
                         key={front}
@@ -447,6 +448,18 @@ const historyTotal = historyBody?.meta?.total ?? (Array.isArray(historyPayload) 
                     ) : (
                       <img src={front} alt={'Ảnh thẻ ' + r.name} loading="lazy" className="mb-2 block h-auto w-full object-contain" />
                     )
+                  ) : (
+                    <div className="mb-2 grid aspect-[3281/1875] w-full place-items-center">
+                      <RankColorCard
+                        name={r.name}
+                        code={r.code}
+                        color={r.color ?? theme.pillBg}
+                        validityMode={permanent ? 'PERMANENT' : 'ONE_YEAR'}
+                        validityText={permanent ? 'Vô thời hạn' : '1 năm'}
+                        metaText={r.discount_percent ? `Giảm ${r.discount_percent}%` : undefined}
+                        className="w-[75.89%]!"
+                      />
+                    </div>
                   )}
                   {r.benefits && <p className="mobile-card-sub mt-0 mb-2 md:hidden">{r.benefits}</p>}
                   <div className="mobile-card-rows">

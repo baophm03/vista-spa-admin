@@ -182,6 +182,8 @@ export default function CustomerProfileOverviewTab({ profile, summary, fieldDefi
               <div className="dm-media">
                 <CustomerRankCard
                   rankName={rankName}
+                  rankCode={rank?.code}
+                  color={rank?.color}
                   customerCode={summary?.profile?.customer_code ?? profile.customer_code}
                   imageFile={rank?.image_file}
                   backImageFile={rank?.back_image_file}

@@ -88,7 +88,6 @@ export function settingLabel(key: string) {
  * Kiểm tra lại (grep configService.get / useGetConfig) và xóa khỏi danh sách khi đã nối.
  */
 export const notYetFunctionalSettings: ReadonlySet<string> = new Set([
-  'academy.levels',
 ])
 
 export function sectionForGroup(group: string) {
