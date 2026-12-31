@@ -42,6 +42,7 @@ import { useGetUsersAdmin } from '@/api/endpoints/users'
 import { useBrandCurrency, useBrandRuntime } from '@/themeRuntime'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
 import { displayName } from '@/utils/displayName'
+import { filterPaymentMethods, useAllowedPaymentMethods } from '@/hooks/useAllowedPaymentMethods'
 import useCustomFieldDefinitions from '@/hooks/useCustomFieldDefinitions'
 import { Can, useAbility } from '@casl/react'
 import TreatmentCreateModal from './components/TreatmentCreateModal'
@@ -160,8 +161,9 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
   )
 
   const lookupQuery = useGetLookupListsAdmin({ key: 'payment.methods', items_is_active: 'true' })
+  const allowedPaymentMethods = useAllowedPaymentMethods()
   const paymentLookup = (pickData<LookupListRow[] | undefined>(lookupQuery.data) ?? [])[0] ?? null
-  const activePaymentMethods = (paymentLookup?.lookup_items ?? []).filter((item) => item.is_active !== false)
+  const activePaymentMethods = filterPaymentMethods(paymentLookup?.lookup_items ?? [], allowedPaymentMethods)
   const paymentMethodLabels = Object.fromEntries((paymentLookup?.lookup_items ?? []).map((item) => [item.code, item.label]))
   const paymentLookupLoading = lookupQuery.isLoading
 
@@ -172,10 +174,10 @@ export default function TreatmentCustomers({ kind = 'PACKAGE' }: { kind?: 'SINGL
     }
     if (lookupQuery.isLoading) return
     const catalog = paymentLookup
-    if (!catalog || !catalog.is_active || !catalog.lookup_items?.some((item) => item.is_active !== false)) {
-      setPaymentLookupError('Chưa có phương thức thanh toán đang hoạt động trong danh mục payment.methods.')
+    if (!catalog || !catalog.is_active || !activePaymentMethods.length) {
+      setPaymentLookupError('Chưa có phương thức thanh toán đang bật trong Danh mục chọn / Cài đặt hệ thống.')
     } else setPaymentLookupError('')
-  }, [lookupQuery.isLoading, lookupQuery.isError, lookupQuery.error, paymentLookup])
+  }, [lookupQuery.isLoading, lookupQuery.isError, lookupQuery.error, paymentLookup, activePaymentMethods.length])
 
   const createMutation = usePostTreatmentCustomersAdmin()
   const createInFlightRef = useRef(false)

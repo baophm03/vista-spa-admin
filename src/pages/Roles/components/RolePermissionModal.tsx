@@ -116,7 +116,7 @@ export default function RolePermissionModal({
                     onChange={(e) => onSetModulePerms(group.module, e.target.checked)}
                   />
                   <span className="leading-tight">
-                    <span className="block text-sm font-semibold text-[var(--brand-dark)]">
+                    <span className="block text-sm font-semibold uppercase text-[var(--brand-dark)]">
                       {moduleLabel(group.module)}
                     </span>
                     <span className="mt-0.5 block text-[10px] font-medium text-slate-400">

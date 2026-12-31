@@ -15,6 +15,7 @@ import ListPagination from '@/components/base/ListPagination'
 import MobileCards, { MobileCardRow } from '@/components/base/MobileCards'
 import type { Branch } from '@/api/models'
 import { useGetBranchesAdmin } from '@/api/endpoints/branches'
+import useSessionStatusConfig from '@/hooks/useSessionStatusConfig'
 import './my-sessions.css'
 
 type SessionRow = TreatmentSession & {
@@ -24,21 +25,6 @@ type SessionRow = TreatmentSession & {
     user?: { id?: string; customer_code?: string; full_name?: string; phone?: string } | null
     package?: { id?: string; name?: string } | null
   } | null
-}
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả trạng thái' },
-  { value: 'scheduled', label: 'Chưa làm' },
-  { value: 'in_progress', label: 'Đang làm' },
-  { value: 'done', label: 'Đã làm' },
-  { value: 'completed', label: 'Hoàn tất' },
-]
-
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  scheduled: { label: 'Chưa làm', color: 'default' },
-  in_progress: { label: 'Đang làm', color: 'processing' },
-  done: { label: 'Đã làm', color: 'orange' },
-  completed: { label: 'Hoàn tất', color: 'green' },
 }
 
 const SORT_OPTIONS = [
@@ -75,6 +61,18 @@ export default function MySessions() {
   const doneMutation = usePutSessionsIdDoneAdmin()
   const branchesQuery = useGetBranchesAdmin()
   const branches = useMemo(() => pickData<Branch[]>(branchesQuery.data) ?? [], [branchesQuery.data])
+  const sessionStatusConfig = useSessionStatusConfig()
+  const statusOptions = useMemo(() => [
+    { value: '', label: 'Tất cả trạng thái' },
+    { value: 'scheduled', label: sessionStatusConfig.scheduled.label },
+    { value: 'in_progress', label: sessionStatusConfig.in_progress.label },
+    { value: 'done', label: sessionStatusConfig.done.label },
+    { value: 'completed', label: sessionStatusConfig.completed.label },
+  ], [sessionStatusConfig])
+  const statusMeta = (key?: string) =>
+    (key && key in sessionStatusConfig
+      ? sessionStatusConfig[key as keyof typeof sessionStatusConfig]
+      : { label: key || '—', color: undefined })
 
   const sessionsQuery = useGetSessionsAdmin({ page: 1, limit: 200 } as GetSessionsAdminParams)
   const sessionRows = useMemo(() => pickData<SessionRow[]>(sessionsQuery.data) ?? [], [sessionsQuery.data])
@@ -189,7 +187,7 @@ export default function MySessions() {
       key: 'status',
       width: 130,
       render: (_value, row) => {
-        const statusInfo = STATUS_META[row.status || ''] ?? { label: row.status || '—', color: 'default' }
+        const statusInfo = statusMeta(row.status)
         return <Tag color={statusInfo.color}>{statusInfo.label}</Tag>
       },
     },
@@ -221,7 +219,7 @@ export default function MySessions() {
         aria-label="Lọc theo trạng thái"
         value={status}
         className="min-w-0"
-        options={STATUS_OPTIONS}
+        options={statusOptions}
         onChange={(value) => { setStatus(value); setPage(1) }}
       />
       <Select<'asc' | 'desc'>
@@ -263,7 +261,7 @@ export default function MySessions() {
       emptyText={emptyText}
       emptyDescription={hasNoMatches ? 'Thử đổi từ khóa hoặc bộ lọc.' : undefined}
       renderCard={(row) => {
-        const statusInfo = STATUS_META[row.status || ''] ?? { label: row.status || '—', color: 'default' }
+        const statusInfo = statusMeta(row.status)
         const canAct = row.status === 'scheduled' || row.status === 'in_progress'
         return (
           <>

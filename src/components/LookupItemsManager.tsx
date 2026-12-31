@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, ColorPicker, Form, Input, InputNumber, Modal, Space, Tag, Typography, message } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { errorMessage, pickData } from '@/api/helpers'
@@ -13,7 +14,8 @@ import type { PostLookupListsIdItemsAdminBody } from '@/api/models/postLookupLis
 import type { PutLookupItemsIdAdminBody } from '@/api/models/putLookupItemsIdAdminBody'
 import type { PutLookupListsIdAdminBody } from '@/api/models/putLookupListsIdAdminBody'
 import { postLookupListsIdItemsAdmin, putLookupItemsIdAdmin } from '@/api/endpoints/lookup-items'
-import { getLookupListsIdAdmin, putLookupListsIdAdmin } from '@/api/endpoints/lookup-lists'
+import { getGetConfigQueryKey } from '@/api/endpoints/config'
+import { getGetLookupListsAdminQueryKey, getLookupListsIdAdmin, putLookupListsIdAdmin } from '@/api/endpoints/lookup-lists'
 import { Can } from '@casl/react'
 
 type LookupItemWithColor = LookupItem & { color?: string | null }
@@ -52,6 +54,7 @@ function normalizeLookupColor(value: unknown): string | null {
 
 /** Danh sách mục trong một lookup list: sắp thứ tự (drag + nút lên/xuống), thêm/sửa/ẩn mục. */
 export default function LookupItemsManager({ listId }: { listId: string }) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<LookupItemWithColor[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -96,6 +99,8 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
       setOpen(false)
       message.success(editing ? 'Đã cập nhật mục chọn' : 'Đã thêm mục chọn')
       await load()
+      void queryClient.invalidateQueries({ queryKey: getGetLookupListsAdminQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getGetConfigQueryKey() })
     } catch (err) {
       message.error(errorMessage(err))
     } finally {
@@ -110,6 +115,8 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
       await putLookupItemsIdAdmin(row.id, { is_active: row.is_active === false } as PutLookupItemsIdAdminBody)
       message.success(row.is_active === false ? 'Đã bật lại mục chọn' : 'Đã ẩn mục chọn; dữ liệu cũ được giữ lại')
       await load()
+      void queryClient.invalidateQueries({ queryKey: getGetLookupListsAdminQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getGetConfigQueryKey() })
     } catch (err) {
       message.error(errorMessage(err))
     } finally {
@@ -131,6 +138,8 @@ export default function LookupItemsManager({ listId }: { listId: string }) {
       // Backend nhận mảng ID; model orval gen sai kiểu string nên phải cast
       await putLookupListsIdAdmin(listId, { item_order: next.map((item) => item.id) } as unknown as PutLookupListsIdAdminBody)
       await load()
+      void queryClient.invalidateQueries({ queryKey: getGetLookupListsAdminQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: getGetConfigQueryKey() })
     } catch (err) {
       message.error(errorMessage(err))
       await load()

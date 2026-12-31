@@ -24,7 +24,7 @@ import { useBrandCurrency } from '@/themeRuntime'
 import { useCustomerProfileAccess } from '@/utils/customerProfileAccess'
 import AcademyCourseDetailModal from './components/AcademyCourseDetailModal'
 import AcademyCourseFormModal from './components/AcademyCourseFormModal'
-import { CATEGORY_OPTIONS, LEVEL_OPTIONS, type CourseFormValues } from './components/constants'
+import { CATEGORY_OPTIONS, formatCourseLevel, LEVEL_OPTIONS, type CourseFormValues } from './components/constants'
 import './academy-courses.css'
 
 
@@ -54,6 +54,25 @@ export default function AcademyCourses() {
   const categoryOptions = academyCatList?.lookup_items?.length
     ? academyCatList.lookup_items.map((item) => ({ value: item.code, label: item.label }))
     : CATEGORY_OPTIONS
+  // Cấp độ khóa học đồng bộ trực tiếp từ lookup list động academy.levels (cùng nguồn với Danh mục chọn & Cài đặt hệ thống)
+  const academyLevelQuery = useGetLookupListsAdmin({ key: 'academy.levels' } as never)
+  const academyLevelList = (pickData<(LookupList & { lookup_items?: LookupItem[] })[]>(academyLevelQuery.data) ?? [])[0]
+  const allLevelItems = [...(academyLevelList?.lookup_items ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.code.localeCompare(b.code))
+  const allLevelOptions = allLevelItems.length
+    ? allLevelItems.map((item) => ({ value: item.code, label: item.label }))
+    : LEVEL_OPTIONS
+  const activeLevelOptions = allLevelItems.length
+    ? allLevelItems.filter((item) => item.is_active !== false).map((item) => ({ value: item.code, label: item.label }))
+    : LEVEL_OPTIONS
+  const resolveLevelLabel = (value?: string | null) =>
+    allLevelOptions.find((item) => item.value === value)?.label ?? formatCourseLevel(value)
+  const formLevelOptions = (() => {
+    const base = activeLevelOptions.length ? [...activeLevelOptions] : [...LEVEL_OPTIONS]
+    if (editing?.level && !base.some((item) => item.value === editing.level)) {
+      base.push({ value: editing.level, label: resolveLevelLabel(editing.level) })
+    }
+    return base
+  })()
 
   const applySearch = (nextKeyword: string) => {
     setSearchText(nextKeyword)
@@ -83,8 +102,12 @@ export default function AcademyCourses() {
   const openEditor = (row?: AcademyCourse) => {
     setEditing(row ?? null)
     form.resetFields()
+    const normalizedRowLevel = row
+      ? row.level
+      : (activeLevelOptions[0]?.value ?? 'BASIC')
     form.setFieldsValue(row ? {
       ...row,
+      level: normalizedRowLevel,
       // DECIMAL từ Sequelize trả về string → ép số để rule type:'number' pass
       tuition: Number(row.tuition),
       start_date: undefined,
@@ -94,7 +117,7 @@ export default function AcademyCourses() {
     } : {
       name: '',
       category: (categoryOptions[0]?.value ?? 'OTHER') as CourseFormValues['category'],
-      level: 'BASIC',
+      level: normalizedRowLevel,
       tuition: 0,
       is_active: true,
       custom_fields: {},
@@ -268,7 +291,7 @@ export default function AcademyCourses() {
               id ? branches.find((branch) => branch.id === id)?.name ?? '—' : 'Tất cả cơ sở',
           },
           { key: 'category', title: 'Danh mục', dataIndex: 'category', render: (value: string) => categoryOptions.find((item) => item.value === value)?.label ?? value },
-          { key: 'level', title: 'Trình độ', dataIndex: 'level', render: (value: string) => LEVEL_OPTIONS.find((item) => item.value === value)?.label ?? value },
+          { key: 'level', title: 'Trình độ', dataIndex: 'level', render: (value: string) => resolveLevelLabel(value) },
           { key: 'tuition', title: 'Học phí', dataIndex: 'tuition', render: (value: number) => formatMoney(value) },
           { key: 'is_active', title: 'Trạng thái', dataIndex: 'is_active', width: 110, render: (value: boolean) => <Tag color={value ? 'green' : 'default'}>{value ? 'Đang mở' : 'Đã ẩn'}</Tag> },
           {
@@ -294,6 +317,7 @@ export default function AcademyCourses() {
         branches={branches}
         courseFields={courseFields}
         categoryOptions={categoryOptions}
+        levelOptions={allLevelOptions}
         formatMoney={formatMoney}
         onClose={() => setDetail(null)}
       />
@@ -304,6 +328,7 @@ export default function AcademyCourses() {
         branches={branches}
         courseFields={courseFields}
         categoryOptions={categoryOptions}
+        levelOptions={formLevelOptions}
         currencySymbol={currencySymbol}
         saving={saving}
         onCancel={() => setOpen(false)}

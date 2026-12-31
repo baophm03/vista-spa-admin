@@ -46,9 +46,9 @@ const POINTS_SETTING_ROWS = [
 const BOOKING_SETTING_ROWS = [
   ['booking.auto_approve', 'booking.horizon_days'],
   ['booking.min_cancel_hours', 'booking.pending_expire_hours'],
-  ['booking.slot_minutes', null],
-  ['reminder.next_session_days', 'reminder.offsets_days'],
+  ['booking.slot_minutes', 'reminder.offsets_days'],
   ['reminder.send_time', 'job.birthday_time'],
+  ['reminder.next_session_days', null],
 ] as const
 const MEMBER_SETTING_COLUMNS = [
   {
@@ -84,7 +84,12 @@ function SettingsEditor({ canEdit }: { canEdit: boolean }) {
   const updateDraft = (key: string, value: unknown) => {
     setDraftState((current) => {
       const values = current?.scope === scope ? current.values : serverValues
-      return { scope, values: { ...values, [key]: value } }
+      const next: Record<string, unknown> = { ...values, [key]: value }
+      // Kỳ xét hạng Toàn thời gian không bao giờ tự động hạ hạng → tự chuyển về NONE
+      if (key === 'rank.period' && value === 'LIFETIME') {
+        next['rank.downgrade'] = 'NONE'
+      }
+      return { scope, values: next }
     })
   }
 
@@ -119,6 +124,8 @@ function SettingsEditor({ canEdit }: { canEdit: boolean }) {
         'session.required_fields',
         'lucky_wheel.customer_default_enabled',
         'lucky_wheel.customer_overrides',
+        'zalo.enabled',
+        'module.content',
       ].includes(setting.key)
         && (section.groups as readonly string[]).includes(setting.group))
       .sort((a, b) => {
@@ -141,12 +148,17 @@ function SettingsEditor({ canEdit }: { canEdit: boolean }) {
         </div>
         <SystemSettingField
           setting={setting}
-          value={draft[setting.key]}
-          disabled={!canEdit || (Boolean(branchId) && !setting.branch_allowed)}
+          value={setting.key === 'rank.downgrade' && draft['rank.period'] === 'LIFETIME' ? 'NONE' : draft[setting.key]}
+          disabled={!canEdit || (Boolean(branchId) && !setting.branch_allowed) || (setting.key === 'rank.downgrade' && draft['rank.period'] === 'LIFETIME')}
           alignControlsRight={['payment', 'commission', 'discount', 'academy', 'lucky_wheel'].includes(setting.group)
             || section.key === 'modules' || section.key === 'booking' || section.key === 'member'}
           onChange={(value) => updateDraft(setting.key, value)}
         />
+        {setting.key === 'rank.downgrade' && draft['rank.period'] === 'LIFETIME' && (
+          <Typography.Text type="secondary" className="-mt-2! mb-2! block text-xs!">
+            Khi chọn kỳ xét hạng Toàn thời gian, hệ thống không tự động hạ hạng (chỉ điều chỉnh thủ công nếu cần).
+          </Typography.Text>
+        )}
       </div>
     ))
     const fieldsByKey = new Map(sectionSettings.map((setting, index) => [setting.key, fields[index]]))
@@ -178,9 +190,11 @@ function SettingsEditor({ canEdit }: { canEdit: boolean }) {
       <div key={`${leftKey}-left`} className="h-full border-b border-[var(--brand-border)]">
         {fieldsByKey.get(leftKey)}
       </div>,
-      <div key={`${leftKey}-right`} className="h-full border-b border-[var(--brand-border)]">
-        {rightKey ? fieldsByKey.get(rightKey) : null}
-      </div>,
+      ...(rightKey ? [
+        <div key={`${leftKey}-right`} className="h-full border-b border-[var(--brand-border)]">
+          {fieldsByKey.get(rightKey)}
+        </div>,
+      ] : []),
     ])
     const memberColumnsContent = MEMBER_SETTING_COLUMNS.map((column) => {
       const columnFields = column.settingKeys.map((key) => fieldsByKey.get(key)).filter(Boolean)

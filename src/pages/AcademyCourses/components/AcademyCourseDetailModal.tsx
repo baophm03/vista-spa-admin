@@ -3,16 +3,19 @@ import { fileSrc } from '@/hooks/useFileUrl'
 import type { AcademyCourse } from '@/api/models/academyCourse'
 import type { Branch } from '@/api/models/branch'
 import type { CustomFieldDefWithOptions } from '@/components/CustomFieldFormItems'
-import { LEVEL_OPTIONS } from './constants'
+import { formatCourseLevel } from './constants'
 
-export default function AcademyCourseDetailModal({ detail, branches, courseFields, categoryOptions, formatMoney, onClose }: {
+export default function AcademyCourseDetailModal({ detail, branches, courseFields, categoryOptions, levelOptions, formatMoney, onClose }: {
   detail: AcademyCourse | null
   branches: Branch[]
   courseFields: CustomFieldDefWithOptions[]
   categoryOptions: { value: string; label: string }[]
+  levelOptions?: { value: string; label: string }[]
   formatMoney: (v?: number | null) => string
   onClose: () => void
 }) {
+  const resolveLevel = (value?: string | null) =>
+    levelOptions?.find((item) => item.value === value)?.label ?? formatCourseLevel(value)
   return (
     <Modal
       title="Chi tiết khóa học"
@@ -31,7 +34,7 @@ export default function AcademyCourseDetailModal({ detail, branches, courseField
           <Descriptions.Item label="Mã khóa">{detail.code}</Descriptions.Item>
           <Descriptions.Item label="Tên khóa học">{detail.name}</Descriptions.Item>
           <Descriptions.Item label="Danh mục">{categoryOptions.find((item) => item.value === detail.category)?.label ?? detail.category}</Descriptions.Item>
-          <Descriptions.Item label="Trình độ">{LEVEL_OPTIONS.find((item) => item.value === detail.level)?.label ?? detail.level}</Descriptions.Item>
+          <Descriptions.Item label="Trình độ">{resolveLevel(detail.level)}</Descriptions.Item>
           <Descriptions.Item label="Cơ sở">{detail.branch_id ? branches.find((branch) => branch.id === detail.branch_id)?.name ?? '—' : 'Tất cả cơ sở'}</Descriptions.Item>
           <Descriptions.Item label="Học phí tham khảo">{formatMoney(detail.tuition)}</Descriptions.Item>
           <Descriptions.Item label="Thời lượng">{detail.duration_hours ? `${detail.duration_hours} giờ` : '—'}</Descriptions.Item>

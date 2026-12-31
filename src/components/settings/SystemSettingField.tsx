@@ -1,4 +1,5 @@
 import { Button, ColorPicker, Input, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd'
+import { Link } from 'react-router-dom'
 import type { SystemSetting, SystemSettingSchema } from './systemSettings'
 import { notYetFunctionalSettings, settingLabel } from './systemSettings'
 import { useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
@@ -249,6 +250,33 @@ function PaymentMethodsField({ setting, value, disabled, onChange }: Props) {
   )
 }
 
+function AcademyLevelsField() {
+  const lookupQuery = useGetLookupListsAdmin({ key: 'academy.levels' })
+  const lookupList = (pickData<LookupListWithItems[]>(lookupQuery.data) ?? []).find((list) => list.key === 'academy.levels')
+  const items = [...(lookupList?.lookup_items ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.code.localeCompare(b.code))
+
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {lookupQuery.isLoading ? (
+          <Typography.Text type="secondary" className="text-xs!">Đang tải từ danh mục chọn…</Typography.Text>
+        ) : items.length ? (
+          items.map((item) => (
+            <Tag key={item.id ?? item.code} color={item.is_active === false ? 'default' : 'purple'} className="m-0!">
+              {item.label}{item.is_active === false ? ' (đã ẩn)' : ''}
+            </Tag>
+          ))
+        ) : (
+          <Typography.Text type="secondary" className="text-xs!">Chưa có mục nào trong danh mục cấp độ khóa học.</Typography.Text>
+        )}
+      </div>
+      <Typography.Text type="secondary" className="text-xs!">
+        Đồng bộ trực tiếp từ <Link to="/settings/lookups">Danh mục chọn (academy.levels)</Link>.
+      </Typography.Text>
+    </div>
+  )
+}
+
 export default function SystemSettingField({ setting, value, disabled, alignControlsRight = false, onChange }: Props) {
   const { schema, key } = setting
   const types = schemaTypes(schema)
@@ -259,6 +287,8 @@ export default function SystemSettingField({ setting, value, disabled, alignCont
 
   if (key === 'payment.methods') {
     control = <PaymentMethodsField setting={setting} value={value} disabled={disabled} onChange={onChange} />
+  } else if (key === 'academy.levels') {
+    control = <AcademyLevelsField />
   } else if (types.includes('object') && schema.properties) {
     const storedObjectValue = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
     const objectValue = key === 'status.colors'

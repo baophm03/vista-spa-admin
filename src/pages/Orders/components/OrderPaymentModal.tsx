@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Typography, message } from 'antd'
 import { useGetLookupListsAdmin } from '@/api/endpoints/lookup-lists'
+import { filterPaymentMethods, useAllowedPaymentMethods } from '@/hooks/useAllowedPaymentMethods'
 import { customInstance } from '@/api/mutator/custom-instance'
 import { errorMessage, pickData } from '@/api/helpers'
 import type { LookupListRow } from '@/pages/TreatmentCustomers/components/constants'
@@ -28,7 +29,11 @@ export default function OrderPaymentModal({ order, currencySymbol, formatMoney, 
   const [form] = Form.useForm<{ amount: number; method: string; note?: string }>()
   const [submitting, setSubmitting] = useState(false)
   const lookupQuery = useGetLookupListsAdmin({ key: 'payment.methods', items_is_active: 'true' })
-  const methods = ((pickData<LookupListRow[] | undefined>(lookupQuery.data) ?? [])[0]?.lookup_items ?? []).filter((item) => item.is_active !== false)
+  const allowedPaymentMethods = useAllowedPaymentMethods()
+  const methods = filterPaymentMethods(
+    (pickData<LookupListRow[] | undefined>(lookupQuery.data) ?? [])[0]?.lookup_items ?? [],
+    allowedPaymentMethods,
+  )
   const { print } = useOrderPrint(!!order)
   const orderId = order?.id
   const debt = order ? orderDebt(order) : 0
@@ -92,7 +97,7 @@ export default function OrderPaymentModal({ order, currencySymbol, formatMoney, 
         <BillRow label="Còn lại" value={formatMoney(debt)} strong />
       </Space>
       {methods.length === 0 && !lookupQuery.isLoading && (
-        <Alert type="error" showIcon className="mb-3!" message="Chưa có phương thức thanh toán đang hoạt động trong danh mục payment.methods." />
+        <Alert type="error" showIcon className="mb-3!" message="Chưa có phương thức thanh toán đang bật trong Danh mục chọn / Cài đặt hệ thống." />
       )}
       <Form form={form} layout="vertical">
         <Form.Item

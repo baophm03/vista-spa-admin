@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import { useBrandCurrency, useBrandDateTime } from '@/themeRuntime'
 import { ArrowLeftOutlined, ArrowRightOutlined, BellOutlined, DeleteOutlined, EditOutlined, GiftOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import PageTitle from '../../components/base/PageTitle'
+import ModuleDisabledAlert, { useModuleEnabled } from '@/components/base/ModuleDisabledAlert'
 import RowActionsMenu from '../../components/base/RowActionsMenu'
 import TableEmpty from '../../components/base/TableEmpty'
 import { errorMessage, isForbiddenError, pickData } from '../../api/helpers'
@@ -103,7 +104,8 @@ export default function LuckyWheel() {
 
   const customerSettingsQuery = useGetSettingsAdmin()
   const customerSettings = (pickData<SystemSetting[]>(customerSettingsQuery.data) ?? []) as SystemSetting[]
-  const wheelsQuery = useGetLuckyWheelsAdmin({ page: wheelPage, limit: TABLE_PAGE_SIZE } as never)
+  const wheelModuleEnabledFromConfig = useModuleEnabled('module.lucky_wheel')
+  const wheelsQuery = useGetLuckyWheelsAdmin({ page: wheelPage, limit: TABLE_PAGE_SIZE } as never, { query: { enabled: wheelModuleEnabledFromConfig } })
   const branchesQuery = useGetBranchesAdmin()
   const prizesQuery = useGetLuckyWheelsIdPrizesAdmin(selected?.id ?? '', { page: prizePage, limit: TABLE_PAGE_SIZE } as never)
   const spinPrizesQuery = useGetLuckyWheelsIdPrizesAdmin(selected?.id ?? '', { query: { enabled: spinModalOpen && Boolean(selected?.id) } })
@@ -684,6 +686,7 @@ export default function LuckyWheel() {
       >
         Quay số may mắn
       </PageTitle>
+      <ModuleDisabledAlert enabled={wheelModuleEnabledFromConfig || activeTab === 'customer-visibility'} moduleName="Vòng quay may mắn" />
 
       <Tabs
         className="lucky-wheel-tabs"
