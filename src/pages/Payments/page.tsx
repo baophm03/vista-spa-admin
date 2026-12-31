@@ -95,7 +95,7 @@ export default function Payments() {
       if (!invoiceBranches.responseData) throw new Error('Không tải được danh sách cơ sở để in phiếu')
       return buildTreatmentInvoiceHtml({
         treatment: detail.responseData,
-        paidSessionNo: row.session_no ?? null,
+        paidSessionNo: row.source === 'single' ? null : (row.session_no ?? null),
         branches: invoiceBranches.responseData,
         brandName: brand.name,
         logoUrl: objectKeySrc(brand.logoUrl),

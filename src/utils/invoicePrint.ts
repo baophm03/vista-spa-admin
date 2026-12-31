@@ -157,6 +157,8 @@ interface TreatmentInvoiceInput {
     points_discount?: number | null
     paid_amount?: number | null
     debt_amount?: number | null
+    sessions_total?: number | null
+    sessions_bonus?: number | null
     package_snapshot?: Record<string, unknown> | null
     user?: {
       full_name?: string | null
@@ -182,7 +184,9 @@ export function buildTreatmentInvoiceHtml(input: TreatmentInvoiceInput): string 
     .find((name): name is string => typeof name === 'string' && name.trim().length > 0)?.trim()
   const snapshot = (t.package_snapshot ?? {}) as { name?: unknown; warranty_text?: unknown }
   const baseName = (typeof snapshot.name === 'string' && snapshot.name) || '—'
-  const itemName = `${baseName}${input.paidSessionNo ? ` — Buổi #${input.paidSessionNo}` : ''}`
+  const totalSessions = (Number(t.sessions_total) || 0) + (Number(t.sessions_bonus) || 0)
+  const showSessionNo = !!input.paidSessionNo && totalSessions !== 1
+  const itemName = `${baseName}${showSessionNo ? ` — Buổi #${input.paidSessionNo}` : ''}`
   const gross = Number(t.total_amount) || 0
   const discount = Number(t.discount_amount) || 0
   const points = Number(t.points_discount) || 0
