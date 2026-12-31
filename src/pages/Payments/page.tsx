@@ -70,7 +70,7 @@ export default function Payments() {
   const configQuery = useGetConfig(undefined, { query: { staleTime: 5 * 60 * 1000 } })
   const invoiceEnabled = pickData<{ settings?: Record<string, unknown> }>(configQuery.data)?.settings?.['module.invoice'] === true
   const canPrint = invoiceEnabled && ability.can('READ', 'PAYMENT') && ability.can('READ', 'TREATMENT')
-  const canPrintRow = (row: LedgerRow) => false && canPrint && !!row.customer_treatment_id && !row.voided_at
+  const canPrintRow = (row: LedgerRow) => canPrint && !!row.customer_treatment_id && !row.voided_at
 
   const params = {
     page,
@@ -88,12 +88,14 @@ export default function Payments() {
   const staffQuery = useGetUsersAdmin({ currentPage: 1, pageSize: 100, has_role: true } as never)
   const voidMutation = usePostPaymentsIdVoidAdmin()
   const printMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (row: LedgerRow) => {
+      const id = row.customer_treatment_id as string
       const [detail, invoiceBranches] = await Promise.all([getTreatmentCustomersIdAdmin(id), getBranches()])
       if (!detail.responseData) throw new Error('Không tìm thấy liệu trình để in phiếu')
       if (!invoiceBranches.responseData) throw new Error('Không tải được danh sách cơ sở để in phiếu')
       return buildTreatmentInvoiceHtml({
         treatment: detail.responseData,
+        paidSessionNo: row.session_no ?? null,
         branches: invoiceBranches.responseData,
         brandName: brand.name,
         logoUrl: objectKeySrc(brand.logoUrl),
@@ -104,7 +106,7 @@ export default function Payments() {
   })
   const printInvoice = (row: LedgerRow) => {
     if (canPrintRow(row) && row.customer_treatment_id && !printMutation.isPending) {
-      printMutation.mutate(row.customer_treatment_id)
+      printMutation.mutate(row)
     }
   }
   const canPrintAcademy = invoiceEnabled && ability.can('READ', 'PAYMENT')
@@ -466,8 +468,14 @@ export default function Payments() {
         row={detailRow}
         branchName={detailRow ? branchLabel(detailRow) : '—'}
         onClose={() => setDetailRow(null)}
-        onPrint={canPrintAcademy ? (detailRow?.source === 'order' ? printOrderInvoice : detailRow?.source === 'academy' ? printAcademyInvoice : undefined) : undefined}
-        printing={printAcademyMutation.isPending || printOrderMutation.isPending}
+        onPrint={
+          detailRow?.source === 'order'
+            ? (canPrintAcademy ? printOrderInvoice : undefined)
+            : detailRow?.source === 'academy'
+              ? (canPrintAcademy ? printAcademyInvoice : undefined)
+              : (detailRow && canPrintRow(detailRow) ? printInvoice : undefined)
+        }
+        printing={printMutation.isPending || printAcademyMutation.isPending || printOrderMutation.isPending}
       />
       <PaymentVoidModal
         open={!!voidRow}

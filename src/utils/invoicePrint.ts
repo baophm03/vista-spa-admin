@@ -170,6 +170,8 @@ interface TreatmentInvoiceInput {
   branches: InvoiceBranchInfo[]
   brandName: string
   logoUrl: string | null
+  /** Số thứ tự buổi đang thu (nếu là phiếu thu theo buổi) */
+  paidSessionNo?: number | null
 }
 
 /** Phiếu thanh toán gói liệu trình — cấu trúc và nội dung khớp mẫu BE cũ */
@@ -179,7 +181,8 @@ export function buildTreatmentInvoiceHtml(input: TreatmentInvoiceInput): string 
   const customerName = [profile.full_name, profile.display_name, profile.zalo_name]
     .find((name): name is string => typeof name === 'string' && name.trim().length > 0)?.trim()
   const snapshot = (t.package_snapshot ?? {}) as { name?: unknown; warranty_text?: unknown }
-  const itemName = (typeof snapshot.name === 'string' && snapshot.name) || '—'
+  const baseName = (typeof snapshot.name === 'string' && snapshot.name) || '—'
+  const itemName = `${baseName}${input.paidSessionNo ? ` — Buổi #${input.paidSessionNo}` : ''}`
   const gross = Number(t.total_amount) || 0
   const discount = Number(t.discount_amount) || 0
   const points = Number(t.points_discount) || 0
@@ -197,7 +200,7 @@ export function buildTreatmentInvoiceHtml(input: TreatmentInvoiceInput): string 
 	<tbody><tr><td>1</td><td><b>${esc(itemName)}</b></td><td class="num">${money(gross)}</td></tr></tbody>
 </table>
 <table class="summary">
-	<tr><td>Tổng tiền hàng:</td><td class="num">${money(gross)}</td></tr>
+	<tr><td>Tổng tiền thanh toán:</td><td class="num">${money(gross)}</td></tr>
 	<tr><td>${points > 0 ? 'Chiết khấu và điểm quy đổi:' : discountLabel(discount, gross)}</td><td class="num">${money(totalDiscount)}</td></tr>
 	<tr><td>Tổng thanh toán:</td><td class="num">${money(Math.max(0, gross - totalDiscount))}</td></tr>
 	<tr><td>Đã thanh toán:</td><td class="num">${money(t.paid_amount)}</td></tr>

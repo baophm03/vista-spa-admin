@@ -53,5 +53,7 @@ export interface LedgerRow extends PaymentLog {
   final_tuition?: number | string | null
   paid_total?: number | string | null
   debt_amount?: number | string | null
+  session_id?: string | null
+  session_no?: number | null
 }
 
